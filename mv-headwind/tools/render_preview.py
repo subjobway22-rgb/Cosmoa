@@ -183,7 +183,7 @@ def mip(img, level):
     return MIP[key][1]
 
 
-def paste(frame, img, anchor, pos, scale, opacity, rot=0.0, poly=None, tint=None, glitter=None):
+def paste(frame, img, anchor, pos, scale, opacity, rot=0.0, poly=None, tint=None, glitter=None, dim=0.0):
     """Composite an RGBA PIL image placed like an AE layer (anchor/pos/scale%/rotation in degrees).
     poly: screen-space polygon (comp px) used as a mask."""
     if opacity <= 0.001:
@@ -209,6 +209,8 @@ def paste(frame, img, anchor, pos, scale, opacity, rot=0.0, poly=None, tint=None
         m = Image.new('L', (PW, PH), 0)
         ImageDraw.Draw(m).polygon([(x * K, y * K) for x, y in poly], fill=255)
         al = al * (np.asarray(m, dtype=np.float32) / 255.0)[..., None]
+    if dim:
+        rgb = rgb * (1 - dim)
     if tint is not None:
         rgb = duotone(rgb, tint)
     if glitter is not None:
@@ -251,16 +253,8 @@ def char_layers(s, t):
     I = D['sections'][section_at(t)]['intensity']
     FR = 1.0 / FPS
     t0, t1, d = s['t0'], s['t1'], s['dir']
-    jit = (0.0, 0.0)
-    if s['stepped']:
-        step = math.floor(t * D['stepFps'])
-        t = step / D['stepFps']
-        r = np.random.default_rng(step * 31 + 7)
-        jit = tuple(r.uniform(-3, 3, 2))
-    p = beat_pulse(t)
-    pul = 1 + 0.035 * p * I
-    sh = 7 * p * I * I
-    shake = (math.sin(t * 93) * sh + jit[0], math.cos(t * 71) * sh + jit[1])
+    # no shake: only a gentle beat pulse in the loud sections
+    pul = 1 + 0.012 * beat_pulse(t) * max(0.0, (I - 0.5) / 0.5)
     FRM = D['frame']
     out = []
     typ = s['type']
@@ -274,7 +268,7 @@ def char_layers(s, t):
         sc = F['height'] / h * 100
         xc = profile_x(s)
         scl = kf([t0, t1], [sc, sc * F['push']], t)
-        sway = 0.6 * math.sin(2 * math.pi * t / (2 * D['bar']))
+        sway = 0.0
 
         def ppos(tt):
             return kf([t0, t0 + 0.55, t1], [[xc + F['slide'], F['top']], [xc + 25, F['top']], [xc - 25, F['top']]], tt)
@@ -289,16 +283,8 @@ def char_layers(s, t):
         out.append(dict(ci=ci, face=True, anchor=face_anchor(ci), pos=pos, scale=kf([t0, t1], [sc, sc * F['push']], t),
                         rot=kf([t0, t1], [d * F['tilt'], d * (F['tilt'] - 3)], t),
                         opacity=kf([t0, t0 + 2 * FR], [0, 1], t, False)))
-    elif typ == 'duo':
-        F = FRM['duo']
-        for i in range(2):
-            ci = s['chars'][i]; w, h = SPR[ci].size
-            sc = F['height'] / h * 100
-            sx = -1 if i == 0 else 1
-            out.append(dict(ci=ci, anchor=(w / 2, h / 2),
-                            pos=kf([t0, t1], [[W / 2 + sx * F['x0'], F['y']], [W / 2 + sx * F['x1'], F['y']]], t),
-                            scale=kf([t0, t1], [sc, sc * F['push']], t),
-                            opacity=kf([t0 + i * 0.08, t0 + i * 0.08 + 0.2], [0, 1], t, False)))
+    elif typ in ('duo', 'lineup', 'sil'):
+        out += formation(s, t)
     elif typ == 'split':
         F = FRM['split']; n = F['panels']; pw = W / n
 
@@ -317,32 +303,13 @@ def char_layers(s, t):
             dy = pos[1] - fin[1]
             poly = [(bx(i, 1), -10 + dy), (bx(i + 1, 1), -10 + dy), (bx(i + 1, 0), H + 10 + dy), (bx(i, 0), H + 10 + dy)]
             out.append(dict(ci=ci, face=True, anchor=face_anchor(ci), pos=pos, scale=sc, opacity=1.0, poly=poly, plain=True))
-    elif typ in ('lineup', 'sil'):
-        F = FRM['lineup']
-        groll = kf([t0, t1], [-F['roll'] * d, F['roll'] * d], t)
-        gsc = kf([t0, t1], [1.0, 1.04], t)
-        for i in range(5):
-            ci = s['chars'][i]; w, h = SPR[ci].size
-            sc = F['height'] / h * 100
-            x = W / 2 + (i - 2) * F['gap']
-            d1 = t0 + i * 0.08
-            send = sc * F['outro'] if s['fadeout'] else sc * F['push']
-            lp = kf([d1, d1 + 0.6], [[x, F['y'] + F['rise']], [x, F['y']]], t)
-            v = rot2(((lp[0] - W / 2) * gsc, (lp[1] - H / 2) * gsc), groll)
-            if s['fadeout']:
-                op = kf([d1, d1 + 0.6, t0 + 2.4, t0 + 3.2], [0, 1, 1, 0], t)
-            else:
-                op = kf([d1, d1 + 0.3], [0, 1], t, False)
-            out.append(dict(ci=ci, anchor=(w / 2, h / 2), pos=(W / 2 + v[0], H / 2 + v[1]),
-                            scale=kf([t0, t1], [sc, send], t) * gsc, rot=groll, opacity=op,
-                            sil=s['mode'] if typ == 'sil' else None))
     for o in out:
         ci = o['ci']
         pos, scl = o['pos'], o['scale']
         if not o.get('plain'):
-            pos = (pos[0] + shake[0], pos[1] + shake[1])
             scl = scl * pul
-        kw = dict(anchor=o['anchor'], pos=pos, scale=scl, opacity=o['opacity'], rot=o.get('rot', 0.0), poly=o.get('poly'))
+        kw = dict(anchor=o['anchor'], pos=pos, scale=scl, opacity=o['opacity'], rot=o.get('rot', 0.0), poly=o.get('poly'),
+                  dim=o.get('dim', 0.0))
         gkw = dict(kw, anchor=(kw['anchor'][0] + GPAD, kw['anchor'][1] + GPAD))
         if o.get('face'):
             yield dict(gkw, img=FGLOW[ci], opacity=kw['opacity'] * D['chars'][ci]['glow'])
@@ -350,10 +317,60 @@ def char_layers(s, t):
             continue
         if not o.get('noglow'):
             yield dict(gkw, img=GLOW[ci], opacity=kw['opacity'] * o.get('glow', 1.0) * D['chars'][ci]['glow'])
+        img = silhouette(ci, o['sil']) if o.get('sil') else SPR[ci]
+        if o.get('blur'):
+            img, pad = blurred(img, o['blur'] / (scl / 100.0))
+            kw['anchor'] = (kw['anchor'][0] + pad, kw['anchor'][1] + pad)
         if o.get('sil'):
-            yield dict(kw, img=silhouette(ci, o['sil']), glitter=(t if o['sil'] == 'glitter' else None))
+            yield dict(kw, img=img, glitter=(t if o['sil'] == 'glitter' else None))
         else:
-            yield dict(kw, img=SPR[ci])
+            yield dict(kw, img=img)
+
+
+BLUR = {}
+
+
+def blurred(img, r):
+    """img blurred by r image pixels (cached; r rounded to 2 px steps)."""
+    r = max(1, int(round(r / 2.0)) * 2)
+    key = (id(img), r)
+    if key not in BLUR:
+        pad = 3 * r     # blur on a padded canvas so the edges are not clipped into straight lines
+        c = Image.new('RGBA', (img.width + 2 * pad, img.height + 2 * pad), (0, 0, 0, 0))
+        c.paste(img, (pad, pad))
+        BLUR[key] = (img, c.filter(ImageFilter.GaussianBlur(r)), pad)
+    return BLUR[key][1], BLUR[key][2]
+
+
+def formation(s, t):
+    """Group shots (duo / lineup / sil): members overlap in depth rows instead of standing in a line.
+    Returned back row first. Each row pans at its own speed; members rise in, back to front."""
+    F = D['frame']['duo' if s['type'] == 'duo' else 'lineup']
+    t0, t1, d = s['t0'], s['t1'], s['dir']
+    n = len(F['slots'])
+    order = sorted(range(n), key=lambda k: -F['slots'][k][2])[::-1]   # smallest (back) first
+    out = []
+    for rank, k in enumerate(order):
+        dx, top, hh, dim, bl = F['slots'][k]
+        ci = s['chars'][k]
+        w, h = SPR[ci].size
+        sc = hh / h * 100
+        x = W / 2 + dx * (d if s['type'] == 'duo' else 1)
+        dr = F['drift'][k]
+        d1 = t0 + rank * 0.06
+        dur = max(0.6, t1 - d1)
+        xa, xb = x + d * dr / 2, x - d * dr / 2
+        pos = kf([d1, d1 + 0.5, t1], [[xa, top + F['rise']], [xa + (xb - xa) * 0.5 / dur, top], [xb, top]], t)
+        if s['fadeout']:
+            op = kf([d1, d1 + 0.6, t0 + 2.4, t0 + 3.2], [0, 1, 1, 0], t)
+            send = sc * F['outro']
+        else:
+            op = kf([d1, d1 + 0.3], [0, 1], t, False)
+            send = sc * F['push']
+        sil = s['mode'] if s['type'] == 'sil' else None
+        out.append(dict(ci=ci, anchor=(w / 2, 0), pos=pos, scale=kf([t0, t1], [sc, send], t), opacity=op,
+                        sil=sil, dim=0.0 if sil else dim, blur=bl, glow=1.0 - dim))
+    return out
 
 
 SILCOL['glitter'] = (122, 92, 255)

@@ -189,12 +189,10 @@
     for (var k = 1; k <= ip.numKeys; k++) { ip.setInterpolationTypeAtKey(k, KeyframeInterpolationType.HOLD); }
 
     var CTRL = 'thisComp.layer("CTRL")';
+    // gentle beat pulse, only in the loud sections (no position shake)
     var EXP_PULSE_SCALE =
-        "var c=" + CTRL + "; var p=c.effect(\"BeatPulse\")(1)*c.effect(\"Intensity\")(1);\n" +
-        "mul(value, 1+0.035*p);";
-    var EXP_SHAKE =
-        "var c=" + CTRL + "; var I=c.effect(\"Intensity\")(1); var p=c.effect(\"BeatPulse\")(1)*I*I;\n" +
-        "add(value, [Math.sin(time*93)*7*p, Math.cos(time*71)*7*p]);";
+        "var c=" + CTRL + "; var p=c.effect(\"BeatPulse\")(1)*Math.max(0,(c.effect(\"Intensity\")(1)-0.5)/0.5);\n" +
+        "mul(value, 1+0.012*p);";
 
     // background gradient
     var bg = comp.layers.addSolid([0, 0, 0], "BG_Gradient", W, H, 1, DUR);
@@ -301,13 +299,7 @@
     }
 
     // ---------------------------------------------------------- characters
-    var STEP = "posterizeTime(" + D.stepFps + ");\n";
-    var EXP_STEP_JITTER =
-        STEP + "var c=" + CTRL + "; var I=c.effect(\"Intensity\")(1); var p=c.effect(\"BeatPulse\")(1)*I*I;\n" +
-        "seedRandom(index*31+Math.floor(time*" + D.stepFps + "),true);\n" +
-        "add(value, [Math.sin(time*93)*7*p+random(-3,3), Math.cos(time*71)*7*p+random(-3,3)]);";
-
-    // opts: stepped (anime "on twos" motion), plain (no pulse/shake: used for masked panels)
+    // opts: plain (no beat pulse: used for masked panels), face (bust image), glow (rim glow factor), noShadow
     function charLayer(ci, t0, t1, opts) {
         opts = opts || {};
         var c = D.chars[ci];
@@ -329,9 +321,7 @@
             setParam(ds, "1d", 3, 70);    // softness
         }
         if (!opts.plain) {
-            tr(L, "ADBE Scale").expression = (opts.stepped ? STEP : "") + EXP_PULSE_SCALE;
-            tr(L, "ADBE Position").expression = opts.stepped ? EXP_STEP_JITTER : EXP_SHAKE;
-            if (opts.stepped) { tr(L, "ADBE Rotate Z").expression = STEP + "value;"; }
+            tr(L, "ADBE Scale").expression = EXP_PULSE_SCALE;
         }
         return L;
     }
@@ -396,18 +386,6 @@
         s.property("ADBE Vector Stroke Color").setValue(rgba(col));
         s.property("ADBE Vector Stroke Width").setValue(width);
         return s;
-    }
-    // world (comp) point -> child position under a parent null at pos with anchor
-    function underParent(nl, pt) {
-        var pp = tr(nl, "ADBE Position").value, pa = tr(nl, "ADBE Anchor Point").value;
-        return [pt[0] - pp[0] + pa[0], pt[1] - pp[1] + pa[1]];
-    }
-    function groupNull(name, t0, t1) {
-        var nl = comp.layers.addNull(DUR);
-        nl.name = name;
-        nl.inPoint = t0; nl.outPoint = t1;
-        tr(nl, "ADBE Position").setValue([W / 2, H / 2]);
-        return nl;
     }
     // face width in pixels of the bust image
     function facePx(ci) { return D.chars[ci].faceW * faceFoot[ci].width; }
@@ -557,7 +535,6 @@
 
         var bw = foot[c].width, bh = foot[c].height, bsc = F.height / bh * 100;
         var pk = [t0, t0 + 0.55, t1], pv = [[xc + F.slide, F.top], [xc + 25, F.top], [xc - 25, F.top]];
-        var SWAY = "value+0.6*Math.sin(time*2*Math.PI/" + (2 * D.bar) + ");";
         var echo = charLayer(c, t0, t1, { noShadow: true });
         echo.name = "ECHO_" + ch.label;
         silhouette(echo, acc, false);
@@ -566,16 +543,53 @@
         for (var q = 0; q < pv.length; q++) { ev.push([pv[q][0] + F.echo, pv[q][1]]); }
         keys(tr(echo, "ADBE Position"), [t0 + 0.1, t0 + 0.65, t1 + 0.1], ev, 80);
         keys(tr(echo, "ADBE Scale"), [t0, t1], [[bsc, bsc], [bsc * F.push, bsc * F.push]], 40);
-        tr(echo, "ADBE Rotate Z").expression = SWAY;
         tr(echo, "ADBE Opacity").setValue(35);
 
         var L = charLayer(c, t0, t1, { glow: 0.6 });
         tr(L, "ADBE Anchor Point").setValue([bw / 2, 0]);
         keys(tr(L, "ADBE Position"), pk, pv, 80);
         keys(tr(L, "ADBE Scale"), [t0, t1], [[bsc, bsc], [bsc * F.push, bsc * F.push]], 40);
-        tr(L, "ADBE Rotate Z").expression = SWAY;
 
         windLayer(t0, t1, 30, true);
+    }
+
+    // ---------------------------------------------------------- group shots
+    // duo / lineup / sil: members overlap in depth rows (front = s.chars[0]) instead of standing in a line.
+    // Back rows are darker and blurred; each row pans at its own speed; members rise in, back row first.
+    function formation(s) {
+        var F = s.type === "duo" ? D.frame.duo : D.frame.lineup;
+        var t0 = s.t0, t1 = s.t1, d = s.dir, n = F.slots.length;
+        var order = [];
+        for (var k = 0; k < n; k++) { order.push(k); }
+        order.sort(function (a, b) { return F.slots[a][2] - F.slots[b][2]; });   // smallest (back) first
+        for (var rank = 0; rank < n; rank++) {
+            k = order[rank];
+            var sl = F.slots[k], c = s.chars[k];
+            var L = charLayer(c, t0, t1, { glow: 1 - sl[3] });
+            var bw = foot[c].width, bh = foot[c].height, sc = sl[2] / bh * 100;
+            var x = W / 2 + sl[0] * (s.type === "duo" ? d : 1), dr = F.drift[k];
+            var d1 = t0 + rank * 0.06, dur = Math.max(0.6, t1 - d1);
+            var xa = x + d * dr / 2, xb = x - d * dr / 2;
+            tr(L, "ADBE Anchor Point").setValue([bw / 2, 0]);
+            keys(tr(L, "ADBE Position"), [d1, d1 + 0.5, t1],
+                 [[xa, sl[1] + F.rise], [xa + (xb - xa) * 0.5 / dur, sl[1]], [xb, sl[1]]], 60);
+            var sEnd = s.fadeout ? sc * F.outro : sc * F.push;
+            keys(tr(L, "ADBE Scale"), [t0, t1], [[sc, sc], [sEnd, sEnd]], 30);
+            var op = tr(L, "ADBE Opacity");
+            if (s.type === "sil") {
+                silhouette(L, SILCOL[s.mode] || SILCOL.dark, s.mode === "glitter");
+                L.name = "SIL_" + L.name;
+            } else if (sl[3] > 0) {
+                var bc = L.property("ADBE Effect Parade").addProperty("ADBE Brightness & Contrast 2");
+                setParam(bc, "1d", 0, -sl[3] * 100);
+            }
+            if (sl[4] > 0) { blur(L, sl[4] / (sc / 100)); }
+            if (s.fadeout) {
+                keys(op, [d1, d1 + 0.6, t0 + 2.4, t0 + 3.2], [0, 100, 100, 0], 30);
+            } else {
+                keys(op, [d1, d1 + 0.3], [0, 100], 0);
+            }
+        }
     }
 
     var SILCOL = { dark: [0.1, 0.08, 0.25], glitter: [0.48, 0.36, 1] };
@@ -586,7 +600,7 @@
         var i, c, L, w, h, sc, F;
         if (s.type === "eye") {
             F = D.frame.eye; c = s.chars[0];
-            L = charLayer(c, t0, t1, { stepped: true, face: true });
+            L = charLayer(c, t0, t1, { face: true });
             sc = F.faceW / facePx(c) * 100;
             place(L, faceAnchor(c, F.lift), t0, t1, [W / 2, H / 2], [W / 2, H / 2 - 10], sc, sc * F.push);
             keys(tr(L, "ADBE Rotate Z"), [t0, t1], [-3 * dir, 2 * dir], 40);
@@ -650,22 +664,12 @@
         } else if (s.type === "face") {
             F = D.frame.face; c = s.chars[0];
             if (s.wind) { windLayer(t0, t1, 45, false); }
-            L = charLayer(c, t0, t1, { stepped: true, face: true });
+            L = charLayer(c, t0, t1, { face: true });
             sc = F.faceW / facePx(c) * 100;
             place(L, faceAnchor(c), t0, t1, [W / 2 + dir * F.offx, F.y0], [W / 2 + dir * (F.offx - 40), F.y1], sc, sc * F.push);
             keys(tr(L, "ADBE Rotate Z"), [t0, t1], [dir * F.tilt, dir * (F.tilt - 3)], 40);
             fadeIn(L, t0, 2 * FR);
             if (s.wind) { windLayer(t0, t1, 30, true); }
-        } else if (s.type === "duo") {
-            F = D.frame.duo;
-            for (i = 0; i < 2; i++) {
-                c = s.chars[i];
-                L = charLayer(c, t0, t1); w = foot[c].width; h = foot[c].height;
-                sc = F.height / h * 100;
-                var sx = i === 0 ? -1 : 1;
-                place(L, [w / 2, h / 2], t0, t1, [W / 2 + sx * F.x0, F.y], [W / 2 + sx * F.x1, F.y], sc, sc * F.push);
-                fadeIn(L, t0 + i * 0.08, 0.2);
-            }
         } else if (s.type === "split") {
             F = D.frame.split;
             var pw = W / F.panels;
@@ -715,32 +719,8 @@
             setParam(wds, "color", 0, [1, 1, 1, 1]);
             setParam(wds, "1d", 2, 0);
             setParam(wds, "1d", 3, 40);
-        } else { // lineup / sil
-            F = D.frame.lineup;
-            var gn = groupNull("GROUP_" + s.section, t0, t1);
-            keys(tr(gn, "ADBE Rotate Z"), [t0, t1], [-F.roll * dir, F.roll * dir], 30);
-            keys(tr(gn, "ADBE Scale"), [t0, t1], [[100, 100], [104, 104]], 30);
-            for (i = 0; i < 5; i++) {
-                c = s.chars[i];
-                L = charLayer(c, t0, t1); w = foot[c].width; h = foot[c].height;
-                L.parent = gn;
-                sc = F.height / h * 100;
-                var x = W / 2 + (i - 2) * F.gap, d1 = t0 + i * 0.08;
-                var sEnd = s.fadeout ? sc * F.outro : sc * F.push;
-                tr(L, "ADBE Anchor Point").setValue([w / 2, h / 2]);
-                keys(tr(L, "ADBE Position"), [d1, d1 + 0.6], [underParent(gn, [x, F.y + F.rise]), underParent(gn, [x, F.y])], 60);
-                keys(tr(L, "ADBE Scale"), [t0, t1], [[sc, sc], [sEnd, sEnd]], 30);
-                var op = tr(L, "ADBE Opacity");
-                if (s.type === "sil") {
-                    silhouette(L, SILCOL[s.mode] || SILCOL.dark, s.mode === "glitter");
-                    L.name = "SIL_" + L.name;
-                }
-                if (s.fadeout) {
-                    keys(op, [d1, d1 + 0.6, t0 + 2.4, t0 + 3.2], [0, 100, 100, 0], 30);
-                } else {
-                    keys(op, [d1, d1 + 0.3], [0, 100], 0);
-                }
-            }
+        } else { // duo / lineup / sil
+            formation(s);
         }
         if (s.tint) { tintLayers(s); }
     }

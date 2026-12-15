@@ -71,17 +71,17 @@ TINTS = {
 }
 
 # Shot list per section: (type, chars, bars[, options])
-#   eye     - extreme close-up of the eyes (stepped motion)
+#   eye     - extreme close-up of the eyes
 #   hud     - HUD title card: rotating rings, title, then names + portrait frames
 #   flat    - profile shot: one character large on a gradient with headwind streaks, a sliding band, a huge
 #             outlined name and a motion echo; the first one per character also gets the name card
-#   face    - tilted, off-centre close-up (stepped motion)
-#   duo     - two characters side by side
-#   lineup  - all five, group slowly rotates
+#   face    - tilted, off-centre close-up
+#   duo     - two characters overlapping in depth (front / back)
+#   lineup  - all five in a depth formation (front member rotates each time)
 #   split   - five slanted panels, one face each
 #   pattern - scrolling tiled face icons on a flat colour
 #   word    - one glowing word on black
-#   sil     - all five as silhouettes (break: dark on white; outro: glitter fill)
+#   sil     - all five as silhouettes in the depth formation (break: dark on white; outro: glitter fill)
 # options: tint=<name in TINTS>, word='TEXT'
 SHOTS = {
     'INTRO':      [('eye', 'noir', 1, dict(tint='orange')), ('hud', 'all', 2)],
@@ -119,14 +119,17 @@ FRAME = dict(
               bigName=520, header=300, name=480, nameSize=150, sub=540, no=950, noSize=260),
     face=dict(faceW=360, y0=500, y1=488, offx=150, tilt=8, push=1.06),
     eye=dict(faceW=640, lift=0.12, push=1.08),     # lift: eyes sit this many face widths above the face centre
-    duo=dict(height=820, y=565, x0=360, x1=320, push=1.04),
-    lineup=dict(height=820, y=565, rise=90, gap=345, push=1.035, outro=0.92, roll=2.5),
+    # group shots: depth formation instead of a row. slot = [x offset, top y, body height, darken 0..1, blur px];
+    # chars[0] is the front (featured) member. Each depth layer pans at its own speed (drift px over the shot).
+    duo=dict(slots=[[-210, 105, 1450, 0.0, 0], [290, 135, 1250, 0.22, 2.5]], drift=[90, 45], rise=60, push=1.04),
+    lineup=dict(slots=[[0, 105, 1550, 0.0, 0], [-340, 128, 1330, 0.18, 2], [340, 128, 1330, 0.18, 2],
+                       [-650, 150, 1150, 0.38, 4.5], [650, 150, 1150, 0.38, 4.5]],
+                drift=[110, 60, 60, 30, 30], rise=60, push=1.04, outro=0.96),
     split=dict(panels=5, slant=110, faceW=300),
     pattern=dict(cell=270, icon=210, speed=90, ring=0.8),   # icon circle radius = ring x face width
     hud=dict(icon=190, box=0.85),                            # square crop half-size in face widths
     word=dict(size=190, tracking=250),
 )
-STEP_FPS = 12   # 'stepped' shots animate on twos, like the reference
 
 TITLE = 'HEADWIND SENSATION'
 TITLE_SUB = 'Lumi\u00e9ra \u00b7 virtual idol group'
@@ -136,6 +139,7 @@ def build():
     sections, shots, glitch, invert = [], [], [], []
     seen_card = set()
     flip = 1
+    feature = 0
     for name, b0, b1, top, bot, inten in SECTIONS:
         t0 = bar(b0)
         t1 = DURATION if b1 is None else bar(b1)
@@ -148,6 +152,10 @@ def build():
             s1 = DURATION if n is None else bar(cur + n)
             cur = cur + (n or 0)
             ids = list(range(5)) if who == 'all' else [CI[w] for w in who.split(',')] if who else []
+            if typ in ('lineup', 'sil'):
+                # rotate who stands in front; the next two go to the middle row, the rest to the back
+                ids = [(feature + k) % 5 for k in (0, 1, 4, 2, 3)]
+                feature += 1
             card = False
             if typ == 'flat' and ids[0] not in seen_card and name != 'FINAL':
                 card = True
@@ -158,8 +166,8 @@ def build():
                 flash = 0.6
             else:
                 flash = 0.0
-            if inten >= 0.9 or typ in ('word', 'split', 'eye'):
-                glitch.append([round(s0, 3), 0.9 if i == 0 else 0.6, 0.25])
+            if (inten >= 0.9 and i == 0) or typ == 'word':
+                glitch.append([round(s0, 3), 0.7, 0.2])
             if inten >= 0.9 and i == 0:
                 invert.append(round(s0, 3))
             flip = -flip
@@ -173,11 +181,10 @@ def build():
                               dir=flip, card=card, flash=flash, mode=mode, fadeout=(name == 'OUTRO'),
                               flat=hexrgb(col), pal=pal, word=opt.get('word', ''),
                               tint=[hexrgb(tint[0]), hexrgb(tint[1])] if tint else None,
-                              wind=typ in ('flat', 'face') and not tint,
-                              stepped=typ in ('eye', 'face')))
+                              wind=typ in ('flat', 'face') and not tint))
         if b1 is not None:
             assert cur == b1, (name, cur, b1)
-    return dict(bpm=BPM, offset=OFFSET, bar=BAR, duration=DURATION, fps=FPS, width=W, height=H, stepFps=STEP_FPS,
+    return dict(bpm=BPM, offset=OFFSET, bar=BAR, duration=DURATION, fps=FPS, width=W, height=H,
                 title=TITLE, titleSub=TITLE_SUB, frame=FRAME, chars=CHARS, sections=sections, shots=shots,
                 glitch=glitch, invert=invert, wind=wind_streaks(), flares=flares(shots, sections))
 

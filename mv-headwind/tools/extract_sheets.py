@@ -48,8 +48,9 @@ def cut_lineup_panel(x0=0, x1=204):
         bg = g
     a = Image.fromarray((~bg).astype(np.uint8) * 255).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
     al = np.asarray(a).astype(np.float32) / 255
-    w = al.shape[1]; ramp = np.ones(w, np.float32); r = 22     # the panel cuts through her arms
-    ramp[:r] = np.linspace(0, 1, r); ramp[-r:] = np.linspace(1, 0, r)
+    w = al.shape[1]; ramp = np.ones(w, np.float32); r = 34     # the panel cuts through her arms and hair
+    u = np.linspace(0, 1, r) ** 1.6                              # soft start so no straight line shows
+    ramp[:r] = u; ramp[-r:] = u[::-1]
     al *= ramp[None, :]
     img = Image.fromarray(np.dstack([A.astype(np.uint8), (al * 255).astype(np.uint8)]), 'RGBA')
     return img.crop(img.getbbox())
@@ -92,7 +93,10 @@ def main():
         import upscale
         net = upscale.load(sys.argv[1])
     lineup = cut_lineup_panel()
+    only = sys.argv[2:]          # optional piece names
     for name, (sheet, box, fade) in PIECES.items():
+        if only and name not in only:
+            continue
         im = lineup if sheet == 'LINEUP' else Image.open(os.path.join(SRC, sheet)).convert('RGBA')
         if box:
             im = im.crop(box)
