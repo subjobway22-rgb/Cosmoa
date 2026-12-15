@@ -232,9 +232,9 @@
     }
     // common head of the selector expressions: k (index in the piece), u (landing progress), e / q (eased / left)
     function kinHead(P, k0, n, lag) {
-        var st = Math.min(LYP.stagMax, Math.max(LYP.stagMin, (P.sung - P.t0) * 0.3 / Math.max(1, n)));
-        return "var k=" + k0 + "+textIndex-1;" +
-            "var ti=" + (P.t0 - 0.08) + "+k*" + st + ";" +
+        // P.ct: when each character is sung (tools/align_lyrics.py); it lands just before
+        return "var k=" + k0 + "+textIndex-1;var T=[" + P.ct.join(",") + "];" +
+            "var ti=T[Math.min(k,T.length-1)]-" + LYP.lead + ";" +
             (P.first ? "" : "ti=Math.max(ti," + P.inT + "+k*" + LYP.reenter + ");") +
             "var u=(time-" + lag + "-ti)/" + LYP.enter + ";" +
             "var e=u<=0?0:(u>=1?1:1-Math.pow(2,-10*u)),q=1-e;" +
@@ -382,6 +382,7 @@
     // ---------------------------------------------------------------- comp
     var compName = "MV_Main";
     var comp = proj.items.addComp(compName, W, H, 1, DUR, FPS);
+    try { comp.motionBlur = true; comp.shutterAngle = 270; } catch (eMB) { }   // fly-ins in the group shots smear
     comp.parentFolder = bin;
     comp.bgColor = [0, 0, 0];
 
@@ -549,9 +550,7 @@
             setParam(ds, "1d", 2, 0);     // distance
             setParam(ds, "1d", 3, 70);    // softness
         }
-        if (!opts.plain) {
-            tr(L, "ADBE Scale").expression = EXP_PULSE_SCALE;
-        }
+        // no beat pulse on the characters (it read as twitching): they move with their own keys and the camera
         return L;
     }
     function place(L, anchor, t0, t1, p0, p1, s0, s1) {
@@ -840,6 +839,177 @@
         }
     }
 
+
+    // ------------------------------------------------------ anime group shots (lineup / duo)
+    // Members smash in on the beat with accent after-images and motion blur (back row first, the front
+    // member last), a camera null (CAM_<shot>: Zoom / PanX / PanY / Roll) moves every member with its
+    // depth parallax, and each landing fires a shockwave ring, a star burst, focus lines and a flash.
+    var GR = D.group;
+    function slider(L, name, ks) {
+        var fx = L.property("ADBE Effect Parade").addProperty("ADBE Slider Control");
+        fx.name = name;
+        var t = [], v = [];
+        for (var i = 0; i < ks.length; i++) { t.push(ks[i][0]); v.push(ks[i][1]); }
+        keys(fx.property(1), t, v, 60);
+        return fx;
+    }
+    function camExpr(cam, par, what) {
+        var h = "var c=thisComp.layer(\"" + cam + "\");var z=c.effect(\"Zoom\")(1)/100,px=c.effect(\"PanX\")(1)," +
+            "py=c.effect(\"PanY\")(1),rd=c.effect(\"Roll\")(1),k=" + par + ";var ze=1+(z-1)*k;";
+        if (what === "pos") {
+            return h + "var r=degreesToRadians(rd),vx=(value[0]-" + W / 2 + ")*ze-px*k,vy=(value[1]-" + H / 2 + ")*ze-py*k;" +
+                "[" + W / 2 + "+vx*Math.cos(r)-vy*Math.sin(r)," + H / 2 + "+vx*Math.sin(r)+vy*Math.cos(r)];";
+        }
+        if (what === "scale") { return h + "[value[0]*ze,value[1]*ze];"; }
+        return h + "value+rd;";
+    }
+    // overshooting landing (back-out ease): start, 110 % past the target, target
+    function landKeys(prop, ti, from, to) {
+        var over;
+        if (from instanceof Array) {
+            over = [];
+            for (var i = 0; i < from.length; i++) { over.push(to[i] + (to[i] - from[i]) * 0.1); }
+        } else { over = to + (to - from) * 0.1; }
+        keys(prop, [ti, ti + GR.enter * 0.55, ti + GR.enter], [from, over, to], 70);
+    }
+    var rngState = 1;
+    function rng() { rngState = (rngState * 1103515245 + 12345) % 2147483648; return rngState / 2147483648; }
+    function groupShot(s, sh) {
+        var duo = s.type === "duo", F = duo ? D.frame.duo : D.frame.lineup, C = s.cho;
+        var t0 = s.t0, t1 = s.t1, d = s.dir, n = F.slots.length, i, k, q;
+        // accent slash bands (behind everything of the shot)
+        var bl = shapeLayer(comp, "GROUP_BG_Bands");
+        bl.inPoint = t0; bl.outPoint = t1;
+        bl.blendingMode = BlendingMode.SCREEN;
+        var sl2 = GR.bandSlant / 2;
+        for (i = 0; i < C.bands.length; i++) {
+            var bd = C.bands[i], g = shapeGroup(bl), hw = bd[1] / 2;
+            shapePath(g, [[-hw + sl2, -H / 2 - 60], [hw + sl2, -H / 2 - 60], [hw - sl2, H / 2 + 60], [-hw - sl2, H / 2 + 60]], true);
+            addFill(g, bd[0]);
+            var gx = W / 2 + bd[2];
+            keys(g.property("ADBE Vector Transform Group").property("ADBE Vector Position"), [t0, t0 + 0.35 + 0.07 * i, t1],
+                [[gx + 1400, H / 2], [gx, H / 2], [gx - d * 160, H / 2]], 80);
+        }
+        tr(bl, "ADBE Anchor Point").setValue([0, 0]);
+        tr(bl, "ADBE Position").setValue([0, 0]);
+        tr(bl, "ADBE Opacity").setValue(GR.bandAlpha * 100);
+        windLayer(t0, t1, 45, false);
+        // camera
+        var camName = "CAM_" + sh, cam = comp.layers.addNull(t1 - t0);
+        cam.name = camName; cam.startTime = 0; cam.inPoint = t0; cam.outPoint = t1;
+        var ck = [[], [], [], []];
+        for (i = 0; i < C.cam.length; i++) {
+            ck[0].push([C.cam[i][0], C.cam[i][1] * 100]); ck[1].push([C.cam[i][0], C.cam[i][2]]);
+            ck[2].push([C.cam[i][0], C.cam[i][3]]); ck[3].push([C.cam[i][0], C.cam[i][4]]);
+        }
+        slider(cam, "Zoom", ck[0]); slider(cam, "PanX", ck[1]); slider(cam, "PanY", ck[2]); slider(cam, "Roll", ck[3]);
+        // members, back row first
+        var order = [];
+        for (k = 0; k < n; k++) { order.push(k); }
+        order.sort(function (a, b) { return F.slots[a][2] - F.slots[b][2]; });
+        for (var r = 0; r < n; r++) {
+            k = order[r];
+            var slt = F.slots[k], c = s.chars[k], ch = D.chars[c], e = C.ent[k], ti = e[0];
+            var bw = foot[c].width, bh = foot[c].height, sc = slt[2] / bh * 100, par = slt[2] / F.slots[0][2];
+            var x = W / 2 + slt[0] * (duo ? d : 1), top = slt[1];
+            var mainName = "GRP" + sh + "_" + ch.no + "_" + ch.label;
+            for (q = GR.echo.length; q >= 1; q--) {
+                var E = charLayer(c, ti, Math.min(t1, ti + GR.enter * 1.3 + GR.echo[q - 1]), { plain: true, noShadow: true });
+                E.name = mainName + "_echo" + q;
+                silhouette(E, ch.accent, false);
+                tr(E, "ADBE Anchor Point").setValue([bw / 2, 0]);
+                var ref = "thisComp.layer(\"" + mainName + "\").transform.";
+                tr(E, "ADBE Position").expression = ref + "position.valueAtTime(time-" + GR.echo[q - 1] + ");";
+                tr(E, "ADBE Scale").expression = ref + "scale.valueAtTime(time-" + GR.echo[q - 1] + ");";
+                tr(E, "ADBE Rotate Z").expression = ref + "rotation.valueAtTime(time-" + GR.echo[q - 1] + ");";
+                keys(tr(E, "ADBE Opacity"), [ti, ti + GR.enter * 1.3], [q === 1 ? 55 : 30, 0], 0);
+                if (slt[4] + 6 > 0) { blur(E, (slt[4] + 6) / (sc / 100)); }
+            }
+            var L = charLayer(c, ti, t1, { glow: 1 - slt[3], plain: true });
+            L.name = mainName;
+            tr(L, "ADBE Anchor Point").setValue([bw / 2, 0]);
+            landKeys(tr(L, "ADBE Position"), ti, [x + e[1], top + e[2]], [x, top]);
+            landKeys(tr(L, "ADBE Scale"), ti, [sc * e[3], sc * e[3]], [sc, sc]);
+            landKeys(tr(L, "ADBE Rotate Z"), ti, e[4], 0);
+            keys(tr(L, "ADBE Opacity"), [ti, ti + GR.enter / 4], [0, 100], 0);
+            tr(L, "ADBE Position").expression = camExpr(camName, par, "pos");
+            tr(L, "ADBE Scale").expression = camExpr(camName, par, "scale");
+            tr(L, "ADBE Rotate Z").expression = camExpr(camName, par, "rot");
+            try { L.motionBlur = true; } catch (eM) { }
+            if (slt[3] > 0) {
+                var bc = L.property("ADBE Effect Parade").addProperty("ADBE Brightness & Contrast 2");
+                setParam(bc, "1d", 0, -slt[3] * 100);
+            }
+            if (slt[4] > 0) { blur(L, slt[4] / (sc / 100)); }
+        }
+        windLayer(t0, t1, 30, true);
+        // 集中線: wedges pointing at the centre, re-drawn 12 times a second
+        var fl = shapeLayer(comp, "GROUP_FocusLines");
+        fl.inPoint = t0; fl.outPoint = t1;
+        var fg = shapeGroup(fl);
+        rngState = 1000 + sh;
+        for (i = 0; i < GR.lineCount; i++) {
+            var a = rng() * Math.PI * 2, rin = GR.lineIn[0] + rng() * (GR.lineIn[1] - GR.lineIn[0]), wd = 4 + rng() * 14;
+            var ca = Math.cos(a), sa = Math.sin(a);
+            shapePath(fg, [[ca * rin, sa * rin], [ca * 1500 - sa * wd, sa * 1500 + ca * wd], [ca * 1500 + sa * wd, sa * 1500 - ca * wd]], true);
+        }
+        addFill(fg, [1, 1, 1]);
+        tr(fl, "ADBE Anchor Point").setValue([0, 0]);
+        tr(fl, "ADBE Position").setValue([W / 2, H * 0.45]);
+        tr(fl, "ADBE Rotate Z").expression = "posterizeTime(12);seedRandom(" + sh + ",false);random(0,360);";
+        var ft = [], fv = [];
+        for (i = 0; i < C.focus.length; i++) { ft.push(C.focus[i][0]); fv.push(C.focus[i][1] * 100); }
+        keys(tr(fl, "ADBE Opacity"), ft, fv, 0);
+        // impacts
+        for (i = 0; i < C.imp.length; i++) {
+            var im = C.imp[i], it = im[0], st = im[4], col = im[3];
+            var rl = shapeLayer(comp, "GROUP_Shockwave_" + (i + 1));
+            rl.inPoint = it; rl.outPoint = Math.min(t1, it + 0.45);
+            tr(rl, "ADBE Position").setValue([im[1], im[2]]);
+            var rings = [[0, 1, col], [0.06, 0.5, [1, 1, 1]]];
+            for (q = 0; q < 2; q++) {
+                var rg = shapeGroup(rl), rad = 60 + 480 + 420 * st, t2 = it + rings[q][0];
+                var el = rg.addProperty("ADBE Vector Shape - Ellipse");
+                keys(el.property("ADBE Vector Ellipse Size"), [t2, t2 + 0.36], [[120, 96], [2 * rad, 1.6 * rad]], 90);
+                var sk = addStroke(rg, rings[q][2], (30 * st + 8) * rings[q][1]);
+                keys(sk.property("ADBE Vector Stroke Width"), [t2, t2 + 0.36], [(30 * st + 8) * rings[q][1], 0], 0);
+                keys(sk.property("ADBE Vector Stroke Opacity"), [t2, t2 + 0.36], [100, 0], 0);
+            }
+            var sb = shapeLayer(comp, "GROUP_Stars_" + (i + 1));
+            sb.inPoint = it; sb.outPoint = Math.min(t1, it + 0.5);
+            tr(sb, "ADBE Position").setValue([im[1], im[2]]);
+            rngState = 77 + i * 31 + sh * 7;
+            for (q = 0; q < GR.stars; q++) {
+                var sg = shapeGroup(sb), ang = rng() * Math.PI * 2, dist = 120 + 380 * st * (0.6 + rng() * 0.5);
+                var sz = (30 * st + 12) * (0.6 + rng() * 0.6);
+                var star = sg.addProperty("ADBE Vector Shape - Star");
+                star.property("ADBE Vector Star Type").setValue(1);
+                star.property("ADBE Vector Star Points").setValue(4);
+                star.property("ADBE Vector Star Outer Radius").setValue(sz);
+                star.property("ADBE Vector Star Inner Radius").setValue(sz * 0.28);
+                addFill(sg, q % 3 ? [1, 1, 1] : col);
+                var gt = sg.property("ADBE Vector Transform Group");
+                keys(gt.property("ADBE Vector Position"), [it, it + 0.5], [[0, 0], [Math.cos(ang) * dist, Math.sin(ang) * dist * 0.85]], 90);
+                keys(gt.property("ADBE Vector Scale"), [it, it + 0.5], [[100, 100], [20, 20]], 0);
+                keys(gt.property("ADBE Vector Rotation"), [it, it + 0.5], [q * 20, q * 20 + 120], 0);
+            }
+            keys(tr(sb, "ADBE Opacity"), [it, it + 0.5], [100, 0], 0);
+            if (st * st * 55 > 5) {
+                var fsol = solid([1, 1, 1], "GROUP_ImpactFlash_" + (i + 1), it, Math.min(t1, it + 0.13));
+                fsol.blendingMode = BlendingMode.ADD;
+                keys(tr(fsol, "ADBE Opacity"), [it, it + 0.12], [55 * st * st, 0], 0);
+            }
+        }
+        // whip pan into the next shot: directional blur over everything of this shot
+        if (C.whip) {
+            var wa = adjustment("GROUP_WhipBlur", C.whip[0], C.whip[1]);
+            var db = wa.property("ADBE Effect Parade").addProperty("ADBE Motion Blur");
+            setParam(db, "1d", 0, 90);
+            var bp = nthParam(db, "1d", 1);
+            if (bp) { keys(bp, [C.whip[0], C.whip[0] + (C.whip[1] - C.whip[0]) * 0.5, C.whip[1]], [0, GR.whipBlur * 0.25, GR.whipBlur], 0); }
+        }
+    }
+
     // ------------------------------------------------- library shots (react / pose / closeup / collage)
     // Expressions, back views, side views and illustration panels cut from every sheet the user gave
     // (assets/lib, built by tools/extract_sheets.py ... library), each used where the lyric fits.
@@ -1099,7 +1269,9 @@
             setParam(wds, "1d", 3, 40);
         } else if (/^(react|pose|closeup|collage)$/.test(s.type)) {
             libShot(s);
-        } else { // duo / lineup / sil
+        } else if (s.cho) {   // lineup / duo
+            groupShot(s, sh);
+        } else { // sil
             formation(s);
         }
         if (s.tint) { tintLayers(s); }
@@ -1256,7 +1428,7 @@
         } else {   // hit: key word assembled from horizontal slices with an accent misregistration copy
             var big = P.key, sub = P.text.substring(P.key.length), sz = LY.hitBig, S = 7, out = [P.t1 - 0.3, P.t1];
             for (var c = 0; c < big.length; c++) {
-                var cx = W / 2 + (c - (big.length - 1) / 2) * sz, ti = P.t0 - 0.06 + c * 0.12, cy = 470 + sz * 0.36;
+                var cx = W / 2 + (c - (big.length - 1) / 2) * sz, ti = P.ct[c] - 0.06, cy = 470 + sz * 0.36;
                 var A = jpText(big.charAt(c), sz, P.accent, 0);
                 A.name = "LYRIC_Hit_" + big.charAt(c) + "_accent";
                 lyricSpan(A, P);
@@ -1279,7 +1451,7 @@
             // the rest spaced out below, each character tumbling in
             var SP = {}, key;
             for (key in P) { if (P.hasOwnProperty(key)) { SP[key] = P[key]; } }
-            SP.t0 = P.t0 + 0.30; SP.sung = SP.t0 + 0.035 * sub.length / 0.3; SP.style = "tumble";
+            SP.ct = P.ct.slice(big.length); SP.style = "tumble";
             SP.flags = ""; SP.first = true; SP.last = true; SP.color = [1, 1, 1];
             kineticPart(sub, SP, 0, sub.length, LY.hitSub, [W / 2, 860], 0, 350, "LYRIC_Hit_" + sub, true);
         }

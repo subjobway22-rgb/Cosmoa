@@ -379,8 +379,7 @@ def char_layers(s, t):
     I = D['sections'][section_at(t)]['intensity']
     FR = 1.0 / FPS
     t0, t1, d = s['t0'], s['t1'], s['dir']
-    # no shake: only a gentle beat pulse in the loud sections
-    pul = 1 + 0.012 * beat_pulse(t) * max(0.0, (I - 0.5) / 0.5)
+    pul = 1.0   # no beat pulse: characters move only with their own motion and the camera
     FRM = D['frame']
     out = []
     typ = s['type']
@@ -409,7 +408,9 @@ def char_layers(s, t):
         out.append(dict(ci=ci, face=True, anchor=face_anchor(ci), pos=pos, scale=kf([t0, t1], [sc, sc * F['push']], t),
                         rot=kf([t0, t1], [d * F['tilt'], d * (F['tilt'] - 3)], t),
                         opacity=kf([t0, t0 + 2 * FR], [0, 1], t, False)))
-    elif typ in ('duo', 'lineup', 'sil'):
+    elif typ in ('duo', 'lineup'):
+        out += group(s, t)
+    elif typ == 'sil':
         out += formation(s, t)
     elif typ == 'split':
         F = FRM['split']; n = F['panels']; pw = W / n
@@ -444,6 +445,8 @@ def char_layers(s, t):
         if not o.get('noglow'):
             yield dict(gkw, img=GLOW[ci], opacity=kw['opacity'] * o.get('glow', 1.0) * D['chars'][ci]['glow'])
         img = silhouette(ci, o['sil']) if o.get('sil') else SPR[ci]
+        if o.get('sil') == 'accent':
+            img = silhouette(ci, 'accent')
         if o.get('blur'):
             img, pad = blurred(img, o['blur'] / (scl / 100.0))
             kw['anchor'] = (kw['anchor'][0] + pad, kw['anchor'][1] + pad)
@@ -500,6 +503,169 @@ def formation(s, t):
 
 
 SILCOL['glitter'] = (122, 92, 255)
+
+
+# ------------------------------------------------------- anime group shots
+GR = D['group']
+
+
+def cam_at(s, t):
+    c = s['cho']['cam']
+    return kf([k[0] for k in c], [k[1:] for k in c], t)
+
+
+def cam_apply(s, t, pos, scale, rot, par):
+    """Virtual camera: zoom about the frame centre, pan and roll; par = parallax of the depth row."""
+    z, px, py, roll = cam_at(s, t)
+    ze = 1 + (z - 1) * par
+    vx = (pos[0] - W / 2) * ze - px * par
+    vy = (pos[1] - H / 2) * ze - py * par
+    r = math.radians(roll)
+    return ((W / 2 + vx * math.cos(r) - vy * math.sin(r), H / 2 + vx * math.sin(r) + vy * math.cos(r)),
+            scale * ze, rot + roll)
+
+
+def member_at(s, k, t):
+    """Layer transform of member slot k at time t before the camera (entrance flight), or None."""
+    duo = s['type'] == 'duo'
+    F = D['frame']['duo' if duo else 'lineup']
+    dx, top, hh = F['slots'][k][:3]
+    ti, fx, fy, fs, frot = s['cho']['ent'][k]
+    u = (t - ti) / GR['enter']
+    if u < 0:
+        return None
+    e = back_out(min(1.0, u))
+    ci = s['chars'][k]
+    sc = hh / SPR[ci].size[1] * 100
+    x = W / 2 + dx * (s['dir'] if duo else 1)
+    return (x + fx * (1 - e), top + fy * (1 - e)), sc * (1 + (fs - 1) * (1 - e)), frot * (1 - e), u
+
+
+def group(s, t):
+    """Members smash in on the beat with accent after-images, then ride the camera (back row first)."""
+    duo = s['type'] == 'duo'
+    F = D['frame']['duo' if duo else 'lineup']
+    n = len(F['slots'])
+    order = sorted(range(n), key=lambda k: F['slots'][k][2])
+    out = []
+    for k in order:
+        m = member_at(s, k, t)
+        if m is None:
+            continue
+        pos, sc, rot, u = m
+        dx, top, hh, dim, bl = F['slots'][k]
+        ci = s['chars'][k]
+        w = SPR[ci].size[0]
+        par = hh / F['slots'][0][2]
+        if u < 1.3:
+            for j, lag in enumerate(GR['echo']):
+                me = member_at(s, k, t - lag)
+                if me is None:
+                    continue
+                p2, s2, r2 = cam_apply(s, t, me[0], me[1], me[2], par)
+                out.append(dict(ci=ci, anchor=(w / 2, 0), pos=p2, scale=s2, rot=r2, sil='accent', noglow=True,
+                                opacity=(0.55 if j == 0 else 0.3) * max(0.0, 1 - u / 1.3), blur=bl + 6))
+        p, scl, r = cam_apply(s, t, pos, sc, rot, par)
+        out.append(dict(ci=ci, anchor=(w / 2, 0), pos=p, scale=scl, rot=r, opacity=min(1.0, u * 4), dim=dim,
+                        blur=bl + (16 * (1 - ease_out(u)) if u < 1 else 0), glow=1.0 - dim, plain=True))
+    return out
+
+
+def star_poly(cx, cy, r, rot):
+    pts = []
+    for i in range(8):
+        rr = r if i % 2 == 0 else r * 0.28
+        a = math.radians(rot + i * 45)
+        pts.append(((cx + rr * math.cos(a)) * K, (cy + rr * math.sin(a)) * K))
+    return pts
+
+
+FOCUS_C = (W / 2, H * 0.45)
+
+
+def focus_lines(t, alpha):
+    """集中線: thin wedges pointing at the centre, re-drawn 12 times a second (boil)."""
+    m = Image.new('L', (PW, PH), 0)
+    dr = ImageDraw.Draw(m)
+    r = np.random.default_rng(int(math.floor(t * 12)) + 101)
+    cx, cy = FOCUS_C
+    for i in range(GR['lineCount']):
+        a = r.uniform(0, 2 * math.pi)
+        rin = r.uniform(*GR['lineIn'])
+        wd = r.uniform(4, 18)
+        ca, sa = math.cos(a), math.sin(a)
+        tip = (cx + ca * rin, cy + sa * rin)
+        o1 = (cx + ca * 1500 - sa * wd, cy + sa * 1500 + ca * wd)
+        o2 = (cx + ca * 1500 + sa * wd, cy + sa * 1500 - ca * wd)
+        dr.polygon([(p[0] * K, p[1] * K) for p in (tip, o1, o2)], fill=int(255 * alpha))
+    return np.asarray(m, dtype=np.float32)[..., None] / 255.0
+
+
+def group_back(fr, s, t):
+    """Accent slash bands sweeping in behind the members."""
+    t0, t1, d = s['t0'], s['t1'], s['dir']
+    sl = GR['bandSlant'] / 2
+    for i, (col, bw, off) in enumerate(s['cho']['bands']):
+        cx = kf([t0, t0 + 0.35 + 0.07 * i, t1], [W / 2 + off + 1400, W / 2 + off, W / 2 + off - d * 160], t)
+        m = Image.new('L', (PW, PH), 0)
+        ImageDraw.Draw(m).polygon([((cx - bw / 2 + sl) * K, -60 * K), ((cx + bw / 2 + sl) * K, -60 * K),
+                                   ((cx + bw / 2 - sl) * K, (H + 60) * K), ((cx - bw / 2 - sl) * K, (H + 60) * K)], fill=255)
+        a = (np.asarray(m, dtype=np.float32) / 255.0)[..., None] * GR['bandAlpha']
+        fr = 1 - (1 - fr) * (1 - a * np.array(col, np.float32))
+    return fr
+
+
+def group_front(fr, s, t):
+    """Focus lines, shockwave rings, star bursts and impact flashes over the members."""
+    cho = s['cho']
+    fa = kf([k[0] for k in cho['focus']], [k[1] for k in cho['focus']], t, False)
+    if fa > 0.01:
+        fl = focus_lines(t, fa)
+        fr = fr * (1 - fl) + fl
+    ov = Image.new('RGBA', (PW, PH), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(ov)
+    used = False
+    for n_i, (ti, x, y, col, st) in enumerate(cho['imp']):
+        c255 = tuple(int(v * 255) for v in col)
+        for j, (dl, wmul, cc) in enumerate([(0, 1.0, c255), (0.06, 0.5, (255, 255, 255))]):
+            u = (t - ti - dl) / 0.36
+            if 0 <= u < 1:
+                rad = 60 + (480 + 420 * st) * ease_out(u)
+                wd = max(1, int((30 * st + 8) * wmul * (1 - u) * K))
+                dr.ellipse([(x - rad) * K, (y - rad * 0.8) * K, (x + rad) * K, (y + rad * 0.8) * K],
+                           outline=cc + (int(255 * (1 - u)),), width=wd)
+                used = True
+        u = (t - ti) / 0.5
+        if 0 <= u < 1:
+            r = np.random.default_rng(n_i * 31 + 7)
+            for q in range(GR['stars']):
+                a = r.uniform(0, 2 * math.pi)
+                dist = (120 + 380 * st * r.uniform(0.6, 1.1)) * ease_out(u)
+                size = (30 * st + 12) * r.uniform(0.6, 1.2) * (1 - 0.8 * u)
+                cc = (255, 255, 255) if q % 3 else c255
+                dr.polygon(star_poly(x + math.cos(a) * dist, y + math.sin(a) * dist * 0.85, size, u * 120 + q * 20),
+                           fill=cc + (int(255 * (1 - u)),))
+            used = True
+        u = (t - ti) / 0.12
+        if 0 <= u < 1:
+            fr = fr + 0.55 * st * st * (1 - u)
+    if used:
+        arr = np.asarray(ov, dtype=np.float32) / 255.0
+        al = arr[..., 3:4]
+        fr = fr * (1 - al) + arr[..., :3] * al
+    return fr
+
+
+def whip_blur(fr, s, t):
+    w = s['cho']['whip']
+    if not w or not (w[0] <= t < w[1]):
+        return fr
+    u = (t - w[0]) / (w[1] - w[0])
+    L = int(GR['whipBlur'] * u * u * K)
+    if L < 2:
+        return fr
+    c = np.cumsum(np.pad(fr, ((0, 0), (L, L), (0, 0)), mode='edge'), axis=1)
+    return (c[:, 2 * L:] - c[:, :-2 * L]) / (2 * L)
 
 
 # ------------------------------------------------------------ profile shots
@@ -757,8 +923,8 @@ def _stamp_clip(ov, g, x, y):
 
 def enter_time(L, k, n):
     """When character k of the line starts landing. A piece after a cut re-enters fast from its in-point."""
-    stag = min(LY['stagMax'], max(LY['stagMin'], (L['sung'] - L['t0']) * 0.3 / max(1, n)))
-    ti = L['t0'] - 0.08 + k * stag
+    ct = L['ct']
+    ti = ct[min(k, len(ct) - 1)] - LY['lead']   # lands as the character is sung
     if not L['first']:
         ti = max(ti, L['inT'] + k * LY['reenter'])
     return ti
@@ -882,7 +1048,7 @@ def draw_hit(ov, L, t):
     for k, ch in enumerate(big):
         cx = x + wb[k] / 2
         x += wb[k]
-        ti = L['t0'] - 0.06 + k * 0.12
+        ti = L['ct'][k] - 0.06
         if t < ti:
             continue
         g = glyph(ch, sz * K)
@@ -908,7 +1074,7 @@ def draw_hit(ov, L, t):
     for k, ch in enumerate(sub):
         cx = x + (ws[k] - sp) / 2
         x += ws[k]
-        ti = L['t0'] + 0.22 + k * 0.035
+        ti = L['ct'][min(len(L['ct']) - 1, len(big) + k)] - LY['lead']
         if t < ti:
             continue
         u = (t - ti) / 0.22
@@ -1267,10 +1433,14 @@ def render(t):
         fr = hud_frame(s, t)
     elif typ == 'word':
         fr = word_frame(s, t)
+    if s.get('cho'):
+        fr = group_back(fr, s, t)
     fr = ghost_layer(fr, t)
     for kw in char_layers(s, t):
         img = kw.pop('img')
         paste(fr, img, **kw)
+    if s.get('cho'):
+        fr = group_front(fr, s, t)
     if typ == 'split' and t >= s['t0'] + 0.35:
         m = Image.new('L', (PW, PH), 0)
         dr = ImageDraw.Draw(m)
@@ -1285,6 +1455,8 @@ def render(t):
     if s.get('wind'):
         fr = wind(fr, t + 19, 0.3)
     particles(fr, t + 37, (15 + 55 * I) / 100, scale=1.7, blur_r=1.8)
+    if s.get('cho'):
+        fr = whip_blur(fr, s, t)
     f = flash_at(t)
     if f:
         fr += f

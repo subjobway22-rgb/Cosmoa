@@ -6,6 +6,8 @@ here and run build_jsx.py again to re-time the whole video.
 
 Coordinates are in a 1920x1080 comp. Times are seconds.
 """
+import json
+import math
 import os
 
 BPM = 84.99          # measured from song.mp3 (spectral-flux autocorrelation)
@@ -231,9 +233,14 @@ def build():
                               wind=typ in ('flat', 'face', 'react', 'pose', 'closeup') and not tint))
         if b1 is not None:
             assert cur == b1, (name, cur, b1)
+    for i, sh in enumerate(shots):
+        if sh['type'] in ('lineup', 'duo'):
+            nxt = shots[i + 1] if i + 1 < len(shots) else None
+            sh['cho'] = choreo(sh, whip=bool(nxt) and nxt['section'] == sh['section'])
+            sh['wind'] = True
     return dict(bpm=BPM, offset=OFFSET, bar=BAR, duration=DURATION, fps=FPS, width=W, height=H,
                 title=TITLE, titleSub=TITLE_SUB, frame=FRAME, chars=CHARS, sections=sections, shots=shots,
-                glitch=glitch, invert=invert, wind=wind_streaks(), flares=flares(shots, sections),
+                glitch=glitch, invert=invert, group=GROUP, wind=wind_streaks(), flares=flares(shots, sections),
                 lyrics=lyric_layout(shots), lyric=LYRIC, verticalForms=VERTICAL_FORMS, particles=''.join(sorted(PARTICLES)),
                 libSize=lib_sizes(shots))
 
@@ -304,7 +311,7 @@ LYRIC = dict(vSize=84, vMax=10, vTop=150, vGap=1.55, hSize=80, hY=930, ghost=0.2
              kana=0.70,           # size of particles relative to kanji
              echo=[0.04, 0.08],   # echo copies this far behind (s)
              exit=0.30,           # flicker-out window at the end of a line
-             reenter=0.012,       # cascade step when a line re-enters after a cut
+             reenter=0.012, lead=0.1,       # cascade step when a line re-enters after a cut
              bgSize=230, bgAlpha=0.22)
 PARTICLES = set('のがにをはへとでもやねよ、。っゃゅょ')
 STYLES = ['tumble', 'flip', 'scatter', 'zoom']
@@ -365,12 +372,115 @@ def column_box(pl):
     return [round(min(xs) - sz * 0.75, 1), round(min(ys) - sz * 0.75, 1), round(max(xs) + sz * 0.75, 1), round(max(ys) + sz * 0.75, 1)]
 
 
+# Group shots (lineup / duo) are staged like an anime opening instead of a still row:
+# members smash in one after another on the beat (back row first, the front member last as the
+# hero landing), every landing is an impact (shockwave ring, star burst, focus lines, flash), a virtual
+# camera pushes, punches in on the front member and rolls (each depth row with its own parallax),
+# accent slash bands sweep the background and the shot ends on a whip pan with directional blur.
+GROUP = dict(enter=0.26,        # s for a member to fly in
+             echo=[0.05, 0.10],  # accent after-images this far behind during the entrance (s)
+             push=1.06,         # slow camera push over the shot
+             punch=1.24,        # zoom punch on the front member (shots of 2+ bars)
+             roll=3.0,          # camera roll (deg)
+             whip=0.20, whipPan=760, whipBlur=140,
+             lines=0.22,        # focus lines resting opacity (impacts raise it)
+             bandAlpha=0.32, bandW=[300, 170, 90], bandSlant=420,
+             lineCount=90, lineIn=[430, 640],   # focus lines: count, inner radius range (px)
+             stars=10)                         # star burst size per impact
+
+
+def beat_at(t, after=True):
+    b = 60.0 / BPM
+    k = math.ceil((t - OFFSET) / b) if after else math.floor((t - OFFSET) / b)
+    return OFFSET + k * b
+
+
+def choreo(s, whip):
+    """Entrances, camera keys, impacts, focus-line opacity keys and slash bands of a group shot."""
+    t0, t1, d = s['t0'], s['t1'], s['dir']
+    duo = s['type'] == 'duo'
+    F = FRAME['duo' if duo else 'lineup']
+    G = GROUP
+    n = len(F['slots'])
+    B = 60.0 / BPM
+    long_ = t1 - t0 >= 2 * BAR - 0.01
+    step = B / 2 if long_ else B / 4
+    order = sorted(range(n), key=lambda k: F['slots'][k][2])        # back row first, front member last
+    ent, imp = [None] * n, []
+    for j, k in enumerate(order):
+        dx, top, hh = F['slots'][k][:3]
+        dx = dx * (d if duo else 1)
+        ti = t0 + 0.04 + j * step
+        hero = k == 0
+        side = (1 if dx > 0 else -1) if dx else (-d if duo else 0)
+        if hero:
+            ent[k] = [round(ti, 3), 0, -40, 1.6, d * 6]        # drops in from the camera
+        else:
+            ent[k] = [round(ti, 3), side * 1150, -120 if j % 2 else 90, 1.18, side * 16]
+        acc = CHARS[s['chars'][k]]['accent']
+        imp.append([round(ti + G['enter'] * 0.6, 3), round(W / 2 + dx, 1), round(top + hh * 0.30, 1), acc, 1.0 if hero else 0.5])
+    # camera: [t, zoom, pan x, pan y, roll]
+    te = max(e[0] for e in ent) + G['enter'] + 0.1
+    tw = t1 - G['whip'] if whip else t1
+    cam = [[t0, 1.0, 0, 0, 0], [te, 1.0, 0, 0, 0]]
+    hx, htop, hh = F['slots'][0][0] * (d if duo else 1), F['slots'][0][1], F['slots'][0][2]
+    face = (W / 2 + hx, htop + hh * 0.13)
+    if long_:
+        tp = beat_at(t0 + (t1 - t0) * 0.55)
+        if tp > tw - 0.6:
+            tp = beat_at(tw - 0.6, after=False)
+        z = G['punch']
+        # keep the front member's face at (W/2, 380) after the punch
+        px, py = (face[0] - W / 2) * z - 0, (face[1] - H / 2) * z - (380 - H / 2)
+        cam += [[tp - 0.02, G['push'] * 0.5 + 0.5, 0, 0, -d * G['roll'] * 0.4],
+                [tp + 0.12, z, px, py, d * G['roll']],
+                [tw, z * 1.04, px * 1.04, py * 1.04, d * G['roll'] * 1.3]]
+        imp.append([round(tp + 0.06, 3), round(W / 2, 1), 380.0, CHARS[s['chars'][0]]['accent'], 0.8])
+    else:
+        cam += [[tw, G['push'], 0, 0, -d * G['roll'] * 0.6]]
+    if whip:
+        lz = cam[-1]
+        cam.append([t1, lz[1] * 1.12, lz[2] - d * G['whipPan'], lz[3], lz[4] - d * 4])
+    cam = [[round(c[0], 3)] + [round(v, 4) for v in c[1:]] for c in cam]
+    # focus lines opacity: resting level, a peak on every impact fading over 0.4 s (sampled at every corner)
+    def fl(t):
+        v = G['lines'] * min(1.0, (t - t0) / 0.08)
+        for ti, x, y, col, st in imp:
+            if ti <= t:
+                v += 0.7 * st * max(0.0, 1 - (t - ti) / 0.4)
+        return min(1.0, v)
+    pts = {t0, t0 + 0.08, t1}
+    for ti, *_ in imp:
+        pts |= {ti - 0.01, ti, ti + 0.4}
+    focus = [[round(t, 3), round(fl(t), 3)] for t in sorted(pts) if t0 <= t <= t1]
+    cols = [CHARS[s['chars'][k]]['accent'] for k in (0, 1, 2 if n > 2 else 0)]
+    bands = [[cols[i], G['bandW'][i], round(-260 + 300 * i, 1)] for i in range(3)]
+    return dict(ent=ent, cam=cam, imp=imp, focus=focus, bands=bands, whip=[round(tw, 3), round(t1, 3)] if whip else None)
+
+
+def sung_times():
+    """Per line, one time per non-space character: when it is sung (tools/align_lyrics.py)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lyric_timing.json')
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding='utf-8') as f:
+        ct = json.load(f)
+    return ct if len(ct) == len(LYRICS) else None
+
+
 def lyric_layout(shots):
     """One entry per (line, shot) piece: a line that runs over a cut moves to the new shot's layout at the cut.
     t0 / sung / t1 drive the letter timing of the whole line; in / out are when this piece is on screen."""
     out = []
+    CT = sung_times()
     for i, ly in enumerate(LYRICS):
         a, b, text, key = ly[:4]
+        n = len([ch for ch in text if ch not in ' \u3000'])
+        if CT:
+            ct = CT[i]
+        else:   # even cascade over the first 30 % of the line
+            st = min(LYRIC['stagMax'], max(LYRIC['stagMin'], (b - a) * 0.3 / max(1, n)))
+            ct = [round(a + 0.04 + k * st, 3) for k in range(n)]
         hit = len(ly) > 4 and ly[4] == 'hit'
         nxt = LYRICS[i + 1][0] if i + 1 < len(LYRICS) else DURATION
         t1 = min(b + 0.6, nxt - 0.05)
@@ -380,7 +490,7 @@ def lyric_layout(shots):
             sh = next((s for s in shots if s['t0'] <= c0 + 0.02 < s['t1']), shots[-1])
             pl = lyric_place(sh, text, hit)
             out.append(dict(t0=round(a, 3), sung=round(b, 3), t1=round(t1, 3), inT=round(c0, 3), outT=round(c1, 3),
-                            first=k == 0, last=k == len(cuts) - 2, text=text, key=key, seed=i,
+                            first=k == 0, last=k == len(cuts) - 2, text=text, key=key, seed=i, ct=ct,
                             style='slice' if hit else STYLES[(i * 3 + k) % len(STYLES)],
                             flags=''.join('1' if ch in PARTICLES else '0' for ch in text if ch not in ' \u3000'),
                             box=column_box(pl) if pl['mode'] == 'v' else None,
