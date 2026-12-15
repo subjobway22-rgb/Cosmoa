@@ -261,7 +261,7 @@ def lyric_place(sh, text, hit):
         mode = 'hit'
     elif sh['type'] in ('face', 'eye', 'flat') and n <= LYRIC['vMax'] * 2:
         mode = 'v'
-        size = min(LYRIC['vSize'], 780 / n)
+        size = min(LYRIC['vSize'], 700 / n)
         if sh['type'] == 'flat' and sh['card']:
             # one narrow column between the body and the close-up panel
             parts = [text.replace('\u3000', '')]
