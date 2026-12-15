@@ -25,12 +25,19 @@ def hexrgb(h):
 
 
 # face = [x, y] of the face centre, as a fraction of the PNG's width/height
+# file = full-body image, faceFile = bust used for close-ups (both in assets/chars)
+# face = [x, y] face centre as a fraction of faceFile's width/height; faceW = face width / faceFile width
 CHARS = [
-    dict(id='noir',     file='01_noir.png',     no='01', label='NOIR',    sub='black lily',      face=[0.52, 0.115], accent=hexrgb('#b9a8ff')),
-    dict(id='glasses',  file='02_glasses.png',  no='02', label='AZURE',   sub='quiet sky',       face=[0.45, 0.115], accent=hexrgb('#7fb2ff')),
-    dict(id='twintail', file='03_twintail.png', no='03', label='CHERRY',  sub='first wind',      face=[0.47, 0.135], accent=hexrgb('#ff8fc0')),
-    dict(id='fox',      file='04_fox.png',      no='04', label='KITSUNE', sub='white blossom',   face=[0.49, 0.145], accent=hexrgb('#ffd2ea')),
-    dict(id='ribbon',   file='05_ribbon.png',   no='05', label='SCARLET', sub='red promise',     face=[0.48, 0.135], accent=hexrgb('#ff4060')),
+    dict(id='noir',     file='01_noir.png',    faceFile='miyu_face.png',  face=[0.52, 0.49], faceW=0.42,
+         no='01', label='MIYU',  sub='vocal / songwriter', accent=hexrgb('#b9a8ff')),
+    dict(id='glasses',  file='azure_body.png', faceFile='azure_face.png', face=[0.47, 0.47], faceW=0.50,
+         no='02', label='AZURE', sub='quiet sky',          accent=hexrgb('#7fb2ff')),
+    dict(id='twintail', file='ruri_body.png',  faceFile='ruri_face.png',  face=[0.47, 0.50], faceW=0.42,
+         no='03', label='RURI',  sub='dance / game',       accent=hexrgb('#ff8fc0')),
+    dict(id='fox',      file='sera_body.png',  faceFile='sera_face.png',  face=[0.45, 0.57], faceW=0.38,
+         no='04', label='SERA',  sub='piano / ballet',     accent=hexrgb('#ffd2ea')),
+    dict(id='ribbon',   file='hana_body.png',  faceFile='hana_face.png',  face=[0.41, 0.55], faceW=0.40,
+         no='05', label='HANA',  sub='rap / performance',  accent=hexrgb('#ff4060')),
 ]
 CI = {c['id']: i for i, c in enumerate(CHARS)}
 
@@ -94,20 +101,24 @@ SHOTS = {
 }
 
 # framing in comp pixels (kept clear of the 90px letterbox bars)
+# framing in comp pixels (kept clear of the 90px letterbox bars).
+# Close-ups are sized by the on-screen face width, so the source art is never enlarged more than ~3.5x
+# (the eye shot is the stylised exception).
 FRAME = dict(
-    flat=dict(height=780, y=575, slide=1100, push=1.04),
-    face=dict(region=0.15, y0=520, y1=505, offx=170, tilt=9, push=1.07),  # region = fraction of PNG height filling the frame
-    eye=dict(region=0.06, lift=0.012, push=1.10),
-    duo=dict(height=860, y=560, x0=360, x1=320, push=1.04),
-    lineup=dict(height=850, y=562, rise=90, gap=345, push=1.035, outro=0.92, roll=2.5),
-    split=dict(panels=5, slant=110, region=0.2),
-    pattern=dict(cell=270, icon=210, speed=90, face_r=0.07),
+    flat=dict(height=800, y=570, slide=1100, push=1.04),
+    face=dict(faceW=360, y0=500, y1=488, offx=150, tilt=8, push=1.06),
+    eye=dict(faceW=640, lift=0.12, push=1.08),     # lift: eyes sit this many face widths above the face centre
+    duo=dict(height=820, y=565, x0=360, x1=320, push=1.04),
+    lineup=dict(height=820, y=565, rise=90, gap=345, push=1.035, outro=0.92, roll=2.5),
+    split=dict(panels=5, slant=110, faceW=300),
+    pattern=dict(cell=270, icon=210, speed=90, ring=0.8),   # icon circle radius = ring x face width
+    hud=dict(icon=190, box=0.85),                            # square crop half-size in face widths
     word=dict(size=190, tracking=250),
 )
 STEP_FPS = 12   # 'stepped' shots animate on twos, like the reference
 
 TITLE = 'HEADWIND SENSATION'
-TITLE_SUB = 'an anime power ballad'
+TITLE_SUB = 'Lumi\u00e9ra \u00b7 virtual idol group'
 
 
 def build():

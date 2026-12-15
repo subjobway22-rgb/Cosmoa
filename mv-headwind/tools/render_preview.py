@@ -32,15 +32,28 @@ def font(size, bold=True):
 
 
 # ------------------------------------------------------------------ sprites
-SPR, GLOW, SIL = [], [], {}
+SPR, GLOW, FACE, FGLOW, SIL = [], [], [], [], {}
+
+
+GPAD = 110   # glow canvas margin, so the blur is not clipped into a rectangle
+
+
+def glow_of(im, accent):
+    a = Image.new('L', (im.width + 2 * GPAD, im.height + 2 * GPAD), 0)
+    a.paste(im.getchannel('A'), (GPAD, GPAD))
+    a = a.filter(ImageFilter.GaussianBlur(35))
+    g = Image.new('RGBA', a.size, tuple(int(v * 255) for v in accent) + (0,))
+    g.putalpha(a.point(lambda v: int(v * 0.75)))
+    return g
+
+
 for c in D['chars']:
     im = Image.open(os.path.join(ASSETS, 'chars', c['file'])).convert('RGBA')
     SPR.append(im)
-    a = im.getchannel('A').filter(ImageFilter.GaussianBlur(35))
-    col = tuple(int(v * 255) for v in c['accent'])
-    g = Image.new('RGBA', im.size, col + (0,))
-    g.putalpha(a.point(lambda v: int(v * 0.75)))
-    GLOW.append(g)
+    GLOW.append(glow_of(im, c['accent']))
+    fim = Image.open(os.path.join(ASSETS, 'chars', c['faceFile'])).convert('RGBA')
+    FACE.append(fim)
+    FGLOW.append(glow_of(fim, c['accent']))
 SILCOL = {'dark': (26, 20, 64)}
 
 
@@ -189,10 +202,14 @@ def duotone(rgb, tint):
     return b + (w - b) * lum
 
 
+def face_px(ci):
+    return D['chars'][ci]['faceW'] * FACE[ci].size[0]
+
+
 def face_anchor(ci, lift=0.0):
-    w, h = SPR[ci].size
+    w, h = FACE[ci].size
     f = D['chars'][ci]['face']
-    return (f[0] * w, (f[1] - lift) * h)
+    return (f[0] * w, f[1] * h - lift * face_px(ci))
 
 
 def rot2(v, deg):
@@ -226,9 +243,9 @@ def char_layers(s, t):
     out = []
     typ = s['type']
     if typ == 'eye':
-        F = FRM['eye']; ci = s['chars'][0]; h = SPR[ci].size[1]
-        sc = H / (F['region'] * h) * 100
-        out.append(dict(ci=ci, anchor=face_anchor(ci, F['lift']), pos=kf([t0, t1], [[W / 2, H / 2], [W / 2, H / 2 - 10]], t),
+        F = FRM['eye']; ci = s['chars'][0]
+        sc = F['faceW'] / face_px(ci) * 100
+        out.append(dict(ci=ci, face=True, anchor=face_anchor(ci, F['lift']), pos=kf([t0, t1], [[W / 2, H / 2], [W / 2, H / 2 - 10]], t),
                         scale=kf([t0, t1], [sc, sc * F['push']], t), rot=kf([t0, t1], [-3 * d, 2 * d], t), opacity=1.0))
     elif typ == 'flat':
         F = FRM['flat']; ci = s['chars'][0]; w, h = SPR[ci].size
@@ -236,10 +253,10 @@ def char_layers(s, t):
         pos = kf([t0, t0 + 0.5, t1], [[W / 2 + d * F['slide'], F['y']], [W / 2 + d * 40, F['y']], [W / 2 - d * 40, F['y']]], t)
         out.append(dict(ci=ci, anchor=(w / 2, h / 2), pos=pos, scale=kf([t0, t1], [sc, sc * F['push']], t), opacity=1.0))
     elif typ == 'face':
-        F = FRM['face']; ci = s['chars'][0]; h = SPR[ci].size[1]
-        sc = H / (F['region'] * h) * 100
+        F = FRM['face']; ci = s['chars'][0]
+        sc = F['faceW'] / face_px(ci) * 100
         pos = kf([t0, t1], [[W / 2 + d * F['offx'], F['y0']], [W / 2 + d * (F['offx'] - 40), F['y1']]], t)
-        out.append(dict(ci=ci, anchor=face_anchor(ci), pos=pos, scale=kf([t0, t1], [sc, sc * F['push']], t),
+        out.append(dict(ci=ci, face=True, anchor=face_anchor(ci), pos=pos, scale=kf([t0, t1], [sc, sc * F['push']], t),
                         rot=kf([t0, t1], [d * F['tilt'], d * (F['tilt'] - 3)], t),
                         opacity=kf([t0, t0 + 2 * FR], [0, 1], t, False)))
     elif typ == 'duo':
@@ -262,14 +279,14 @@ def char_layers(s, t):
                 return W + 300
             return k * pw + (F['slant'] / 2 if top else -F['slant'] / 2)
         for i in range(n):
-            ci = s['chars'][i % len(s['chars'])]; h = SPR[ci].size[1]
-            sc = H / (F['region'] * h) * 100
+            ci = s['chars'][i % len(s['chars'])]
+            sc = F['faceW'] / face_px(ci) * 100
             fin = ((i + 0.5) * pw, H * 0.48)
             d0 = t0 + i * 0.05
             pos = kf([d0, d0 + 0.35], [[fin[0], fin[1] + (-H if i % 2 else H)], list(fin)], t)
             dy = pos[1] - fin[1]
             poly = [(bx(i, 1), -10 + dy), (bx(i + 1, 1), -10 + dy), (bx(i + 1, 0), H + 10 + dy), (bx(i, 0), H + 10 + dy)]
-            out.append(dict(ci=ci, anchor=face_anchor(ci), pos=pos, scale=sc, opacity=1.0, poly=poly, plain=True))
+            out.append(dict(ci=ci, face=True, anchor=face_anchor(ci), pos=pos, scale=sc, opacity=1.0, poly=poly, plain=True))
     elif typ in ('lineup', 'sil'):
         F = FRM['lineup']
         groll = kf([t0, t1], [-F['roll'] * d, F['roll'] * d], t)
@@ -296,7 +313,12 @@ def char_layers(s, t):
             pos = (pos[0] + shake[0], pos[1] + shake[1])
             scl = scl * pul
         kw = dict(anchor=o['anchor'], pos=pos, scale=scl, opacity=o['opacity'], rot=o.get('rot', 0.0), poly=o.get('poly'))
-        yield dict(kw, img=GLOW[ci])
+        gkw = dict(kw, anchor=(kw['anchor'][0] + GPAD, kw['anchor'][1] + GPAD))
+        if o.get('face'):
+            yield dict(gkw, img=FGLOW[ci])
+            yield dict(kw, img=FACE[ci])
+            continue
+        yield dict(gkw, img=GLOW[ci])
         if o.get('sil'):
             yield dict(kw, img=silhouette(ci, o['sil']), glitter=(t if o['sil'] == 'glitter' else None))
         else:
@@ -313,10 +335,9 @@ PAT = {}
 def pattern_frame(ci, col, t, d):
     P = D['frame']['pattern']
     if ci not in PAT:
-        w, h = SPR[ci].size
-        r = P['face_r'] * h
+        r = P['ring'] * face_px(ci)
         fx, fy = face_anchor(ci)
-        crop = SPR[ci].crop((int(fx - r), int(fy - r), int(fx + r), int(fy + r)))
+        crop = FACE[ci].crop((int(fx - r), int(fy - r), int(fx + r), int(fy + r)))
         sz = int(P['icon'] * K)
         crop = crop.resize((sz, sz), Image.LANCZOS)
         m = Image.new('L', (sz, sz), 0)
@@ -395,11 +416,10 @@ def hud_frame(s, t):
             if a <= 0:
                 continue
             if ci not in HUD_ICONS:
-                w, h = SPR[ci].size
                 fx, fy = face_anchor(ci)
-                half = 0.075 * h
-                cr = SPR[ci].crop((int(fx - half), int(fy - half), int(fx + half), int(fy + half)))
-                sz = int(190 * K)
+                half = D['frame']['hud']['box'] * face_px(ci)
+                cr = FACE[ci].crop((int(fx - half), int(fy - half), int(fx + half), int(fy + half)))
+                sz = int(D['frame']['hud']['icon'] * K)
                 cr = cr.resize((sz, sz), Image.LANCZOS)
                 arr = np.asarray(cr, dtype=np.float32) / 255.0
                 rgb = duotone(arr[..., :3], [[0.12, 0, 0.02], [1, 0.42, 0.46]])

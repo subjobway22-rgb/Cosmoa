@@ -131,9 +131,15 @@
 
     // ------------------------------------------------------------- footage
     var song = imp(ASSETS.fsName + "/song.mp3");
-    var foot = [];
+    // full-body image and close-up bust per character (same file is imported once)
+    var foot = [], faceFoot = [], byFile = {};
+    function impChar(name) {
+        if (!byFile[name]) { byFile[name] = imp(ASSETS.fsName + "/chars/" + name); }
+        return byFile[name];
+    }
     for (var ci = 0; ci < D.chars.length; ci++) {
-        foot.push(imp(ASSETS.fsName + "/chars/" + D.chars[ci].file));
+        foot.push(impChar(D.chars[ci].file));
+        faceFoot.push(impChar(D.chars[ci].faceFile));
     }
 
     // ---------------------------------------------------------------- comp
@@ -270,8 +276,8 @@
     function charLayer(ci, t0, t1, opts) {
         opts = opts || {};
         var c = D.chars[ci];
-        var L = comp.layers.add(foot[ci]);
-        L.name = c.no + "_" + c.label;
+        var L = comp.layers.add(opts.face ? faceFoot[ci] : foot[ci]);
+        L.name = c.no + "_" + c.label + (opts.face ? "_face" : "");
         L.inPoint = t0;
         L.outPoint = t1;
         // soft coloured rim glow (Drop Shadow with distance 0)
@@ -362,9 +368,12 @@
         tr(nl, "ADBE Position").setValue([W / 2, H / 2]);
         return nl;
     }
+    // face width in pixels of the bust image
+    function facePx(ci) { return D.chars[ci].faceW * faceFoot[ci].width; }
+    // face centre in the bust image; lift moves it up by that many face widths (eye shot)
     function faceAnchor(ci, lift) {
-        var f = D.chars[ci].face, w = foot[ci].width, h = foot[ci].height;
-        return [f[0] * w, (f[1] - (lift || 0)) * h];
+        var f = D.chars[ci].face, w = faceFoot[ci].width, h = faceFoot[ci].height;
+        return [f[0] * w, f[1] * h - (lift || 0) * facePx(ci)];
     }
     function tintLayers(s) {
         var a = adjustment("TINT_" + s.section, s.t0, s.t1);
@@ -397,11 +406,11 @@
         tr(nl, "ADBE Position").setValue([0, 0]);
         tr(nl, "ADBE Position").expression =
             "var c=" + P.cell + ", v=" + P.speed + "; [(time*v)%c, (time*v)%(2*c)];";
-        var w = foot[ci].width, h = foot[ci].height, r = P.face_r * h;
+        var r = P.ring * facePx(ci);
         var anc = faceAnchor(ci), sc = P.icon / (2 * r) * 100;
         for (var row = -2; row <= Math.ceil(H / P.cell); row++) {
             for (var col2 = -1; col2 <= Math.ceil(W / P.cell); col2++) {
-                var L = pcmp.layers.add(foot[ci]);
+                var L = pcmp.layers.add(faceFoot[ci]);
                 L.parent = nl;
                 maskEllipse(L, anc, r);
                 tr(L, "ADBE Anchor Point").setValue(anc);
@@ -423,8 +432,8 @@
         var i, c, L, w, h, sc, F;
         if (s.type === "eye") {
             F = D.frame.eye; c = s.chars[0];
-            L = charLayer(c, t0, t1, { stepped: true }); h = foot[c].height;
-            sc = H / (F.region * h) * 100;
+            L = charLayer(c, t0, t1, { stepped: true, face: true });
+            sc = F.faceW / facePx(c) * 100;
             place(L, faceAnchor(c, F.lift), t0, t1, [W / 2, H / 2], [W / 2, H / 2 - 10], sc, sc * F.push);
             keys(tr(L, "ADBE Rotate Z"), [t0, t1], [-3 * dir, 2 * dir], 40);
         } else if (s.type === "hud") {
@@ -464,14 +473,13 @@
             var icons = [[W / 2, 215], [560, 430], [560, 790], [1360, 430], [1360, 790]];
             for (i = 0; i < 5; i++) {
                 c = s.chars[i];
-                L = charLayer(c, mid + i * 0.08, t1, { plain: true });
-                h = foot[c].height;
-                var fa = faceAnchor(c), half = 0.075 * h;
+                L = charLayer(c, mid + i * 0.08, t1, { plain: true, face: true });
+                var fa = faceAnchor(c), half = D.frame.hud.box * facePx(c);
                 maskPoly(L, [[fa[0] - half, fa[1] - half], [fa[0] + half, fa[1] - half], [fa[0] + half, fa[1] + half], [fa[0] - half, fa[1] + half]]);
                 var tfx = L.property("ADBE Effect Parade").addProperty("ADBE Tint");
                 setParam(tfx, "color", 0, [0.12, 0, 0.02, 1]);
                 setParam(tfx, "color", 1, [1, 0.42, 0.46, 1]);
-                sc = 190 / (2 * half) * 100;
+                sc = D.frame.hud.icon / (2 * half) * 100;
                 tr(L, "ADBE Anchor Point").setValue(fa);
                 tr(L, "ADBE Position").setValue(icons[i]);
                 tr(L, "ADBE Scale").setValue([sc, sc]);
@@ -493,8 +501,8 @@
             keys(tr(L, "ADBE Scale"), [t0, t1], [[sc, sc], [sc * F.push, sc * F.push]], 40);
         } else if (s.type === "face") {
             F = D.frame.face; c = s.chars[0];
-            L = charLayer(c, t0, t1, { stepped: true }); h = foot[c].height;
-            sc = H / (F.region * h) * 100;
+            L = charLayer(c, t0, t1, { stepped: true, face: true });
+            sc = F.faceW / facePx(c) * 100;
             place(L, faceAnchor(c), t0, t1, [W / 2 + dir * F.offx, F.y0], [W / 2 + dir * (F.offx - 40), F.y1], sc, sc * F.push);
             keys(tr(L, "ADBE Rotate Z"), [t0, t1], [dir * F.tilt, dir * (F.tilt - 3)], 40);
             fadeIn(L, t0, 2 * FR);
@@ -518,8 +526,8 @@
             };
             for (i = 0; i < F.panels; i++) {
                 c = s.chars[i % s.chars.length];
-                L = charLayer(c, t0, t1, { plain: true }); h = foot[c].height;
-                sc = H / (F.region * h) * 100;
+                L = charLayer(c, t0, t1, { plain: true, face: true });
+                sc = F.faceW / facePx(c) * 100;
                 var fa2 = faceAnchor(c), fin = [(i + 0.5) * pw, H * 0.48], d0 = t0 + i * 0.05;
                 var poly = [[bx(i, 1), -10], [bx(i + 1, 1), -10], [bx(i + 1, 0), H + 10], [bx(i, 0), H + 10]];
                 var lp = [];
