@@ -113,15 +113,23 @@
         setParam(fx, "1d", 0, amount);
         return fx;
     }
-    function textLayer(comp, str, size, color, tracking, just) {
+    // outline: stroke width in px -> stroke-only text in `color`
+    function textLayer(comp, str, size, color, tracking, just, outline) {
         var l = comp.layers.addText(str);
         var sp = l.property("ADBE Text Properties").property("ADBE Text Document");
         var td = sp.value;
         try { td.resetCharStyle(); } catch (e) { }
         td.fontSize = size;
-        td.applyFill = true;
-        td.fillColor = [color[0], color[1], color[2]];
-        td.applyStroke = false;
+        if (outline) {
+            td.applyFill = false;
+            td.applyStroke = true;
+            td.strokeColor = [color[0], color[1], color[2]];
+            td.strokeWidth = outline;
+        } else {
+            td.applyFill = true;
+            td.fillColor = [color[0], color[1], color[2]];
+            td.applyStroke = false;
+        }
         td.tracking = tracking || 0;
         try { td.font = "Arial-BoldMT"; } catch (e2) { }
         td.justification = just || ParagraphJustification.CENTER_JUSTIFY;
@@ -265,6 +273,33 @@
     pBack.blendingMode = BlendingMode.ADD;
     tr(pBack, "ADBE Opacity").expression = "var I=" + CTRL + ".effect(\"Intensity\")(1); 35+65*I;";
 
+    // headwind streaks (precomp): thin white lines flying right -> left, used in profile / close-up shots
+    var wc = proj.items.addComp("FX_Wind", W, H, 1, DUR + 60, FPS);
+    wc.parentFolder = bin;
+    for (var wi = 0; wi < D.wind.length; wi++) {
+        var wv = D.wind[wi];   // y, length, thickness, speed, phase, opacity
+        var wl = shapeLayer(wc, "streak_" + (wi + 1));
+        var wg = shapeGroup(wl);
+        var wr = wg.addProperty("ADBE Vector Shape - Rect");
+        wr.property("ADBE Vector Rect Size").setValue([wv[1], wv[2]]);
+        wr.property("ADBE Vector Rect Roundness").setValue(wv[2] / 2);
+        addFill(wg, [1, 1, 1]);
+        tr(wl, "ADBE Opacity").setValue(wv[5] * 100);
+        tr(wl, "ADBE Position").expression =
+            "var L=" + wv[1] + ", span=thisComp.width+L+400;\n" +
+            "[thisComp.width+200-((time*" + wv[3] + "+" + wv[4] + ")%span)+L/2, " + wv[0] + "];";
+    }
+    // back: behind the characters; front: same streaks 19 s later, fainter
+    function windLayer(t0, t1, opacity, front) {
+        var l = comp.layers.add(wc);
+        l.name = front ? "FX_Wind_Front" : "FX_Wind";
+        l.startTime = front ? -19 : 0;
+        l.inPoint = t0; l.outPoint = t1;
+        l.blendingMode = BlendingMode.ADD;
+        tr(l, "ADBE Opacity").setValue(opacity);
+        return l;
+    }
+
     // ---------------------------------------------------------- characters
     var STEP = "posterizeTime(" + D.stepFps + ");\n";
     var EXP_STEP_JITTER =
@@ -280,13 +315,19 @@
         L.name = c.no + "_" + c.label + (opts.face ? "_face" : "");
         L.inPoint = t0;
         L.outPoint = t1;
+        // the art is 4x upscaled and mostly shown smaller: resample it with the best filter
+        try { L.quality = LayerQuality.BEST; } catch (eq) { }
+        try { L.samplingQuality = LayerSamplingQuality.BICUBIC; } catch (es) { }
         // soft coloured rim glow (Drop Shadow with distance 0)
-        var ds = L.property("ADBE Effect Parade").addProperty("ADBE Drop Shadow");
-        setParam(ds, "color", 0, rgba(c.accent));
-        var op = nthParam(ds, "1d", 0);
-        if (op) { try { op.setValue(190); } catch (e) { try { op.setValue(75); } catch (e2) { } } }
-        setParam(ds, "1d", 2, 0);     // distance
-        setParam(ds, "1d", 3, 70);    // softness
+        if (!opts.noShadow) {
+            var g = opts.glow === undefined ? 1 : opts.glow;
+            var ds = L.property("ADBE Effect Parade").addProperty("ADBE Drop Shadow");
+            setParam(ds, "color", 0, rgba(c.accent));
+            var op = nthParam(ds, "1d", 0);
+            if (op) { try { op.setValue(190 * g); } catch (e) { try { op.setValue(75 * g); } catch (e2) { } } }
+            setParam(ds, "1d", 2, 0);     // distance
+            setParam(ds, "1d", 3, 70);    // softness
+        }
         if (!opts.plain) {
             tr(L, "ADBE Scale").expression = (opts.stepped ? STEP : "") + EXP_PULSE_SCALE;
             tr(L, "ADBE Position").expression = opts.stepped ? EXP_STEP_JITTER : EXP_SHAKE;
@@ -424,6 +465,72 @@
         return pcmp;
     }
 
+    // ------------------------------------------------------- profile shot
+    // gradient in the character's colours, light, sliding band, huge outlined name, headwind streaks,
+    // a motion echo and the character large (cut at the thighs) sliding in against the wind.
+    function profileX(s) { return s.card ? D.frame.flat.xcard : W / 2 + s.dir * D.frame.flat.x; }
+    function profileShot(s) {
+        var F = D.frame.flat, c = s.chars[0], ch = D.chars[c], acc = ch.accent;
+        var t0 = s.t0, t1 = s.t1, xc = profileX(s);
+        var bgL = solid([0, 0, 0], "PROFILE_BG_" + ch.label, t0, t1);
+        var rp = bgL.property("ADBE Effect Parade").addProperty("ADBE Ramp");
+        setParam(rp, "2d", 0, [0, 0]);
+        setParam(rp, "color", 0, rgba(s.pal[0]));
+        setParam(rp, "2d", 1, [W, H]);
+        setParam(rp, "color", 1, rgba(s.pal[1]));
+
+        var lt = shapeLayer(comp, "PROFILE_Light");
+        lt.inPoint = t0; lt.outPoint = t1;
+        var lg = shapeGroup(lt);
+        lg.addProperty("ADBE Vector Shape - Ellipse").property("ADBE Vector Ellipse Size").setValue([900, 820]);
+        addFill(lg, acc);
+        blur(lt, 230);
+        lt.blendingMode = BlendingMode.SCREEN;
+        tr(lt, "ADBE Position").setValue([xc, 430]);
+        tr(lt, "ADBE Opacity").setValue(38);
+
+        var bd = shapeLayer(comp, "PROFILE_Band");
+        bd.inPoint = t0; bd.outPoint = t1;
+        var hw = F.band / 2, sl = 260;
+        var bg1 = shapeGroup(bd);
+        shapePath(bg1, [[-hw + sl, -H / 2], [hw + sl, -H / 2], [hw - sl, H / 2], [-hw - sl, H / 2]], true);
+        addFill(bg1, acc).property("ADBE Vector Fill Opacity").setValue(16);
+        var bg2 = shapeGroup(bd);
+        shapePath(bg2, [[-hw + sl, -H / 2], [-hw - sl, H / 2]], false);
+        addStroke(bg2, acc, 5).property("ADBE Vector Stroke Opacity").setValue(55);
+        keys(tr(bd, "ADBE Position"), [t0, t0 + 0.45, t1], [[xc + 900, H / 2], [xc + 10, H / 2], [xc - 30, H / 2]], 70);
+
+        var big = textLayer(comp, ch.label, F.bigName, acc, 0, ParagraphJustification.CENTER_JUSTIFY, 3);
+        big.name = "PROFILE_BigName_" + ch.label;
+        big.inPoint = t0; big.outPoint = t1;
+        tr(big, "ADBE Opacity").setValue(30);
+        tr(big, "ADBE Position").expression = "[" + (W / 2 + 260) + "-(time-" + t0 + ")*70, " + (650 + F.bigName * 0.36) + "];";
+
+        windLayer(t0, t1, 75, false);
+
+        var bw = foot[c].width, bh = foot[c].height, bsc = F.height / bh * 100;
+        var pk = [t0, t0 + 0.55, t1], pv = [[xc + F.slide, F.top], [xc + 25, F.top], [xc - 25, F.top]];
+        var SWAY = "value+0.6*Math.sin(time*2*Math.PI/" + (2 * D.bar) + ");";
+        var echo = charLayer(c, t0, t1, { noShadow: true });
+        echo.name = "ECHO_" + ch.label;
+        silhouette(echo, acc, false);
+        tr(echo, "ADBE Anchor Point").setValue([bw / 2, 0]);
+        var ev = [];
+        for (var q = 0; q < pv.length; q++) { ev.push([pv[q][0] + F.echo, pv[q][1]]); }
+        keys(tr(echo, "ADBE Position"), [t0 + 0.1, t0 + 0.65, t1 + 0.1], ev, 80);
+        keys(tr(echo, "ADBE Scale"), [t0, t1], [[bsc, bsc], [bsc * F.push, bsc * F.push]], 40);
+        tr(echo, "ADBE Rotate Z").expression = SWAY;
+        tr(echo, "ADBE Opacity").setValue(35);
+
+        var L = charLayer(c, t0, t1, { glow: 0.5 });
+        tr(L, "ADBE Anchor Point").setValue([bw / 2, 0]);
+        keys(tr(L, "ADBE Position"), pk, pv, 80);
+        keys(tr(L, "ADBE Scale"), [t0, t1], [[bsc, bsc], [bsc * F.push, bsc * F.push]], 40);
+        tr(L, "ADBE Rotate Z").expression = SWAY;
+
+        windLayer(t0, t1, 30, true);
+    }
+
     var SILCOL = { dark: [0.1, 0.08, 0.25], glitter: [0.48, 0.36, 1] };
     var RED = [1, 0.19, 0.28];
 
@@ -492,20 +599,16 @@
                 tr(fr, "ADBE Position").setValue(icons[i]);
             }
         } else if (s.type === "flat") {
-            F = D.frame.flat; c = s.chars[0];
-            solid(s.flat, "FLAT_" + D.chars[c].label, t0, t1);
-            L = charLayer(c, t0, t1, { stepped: true }); w = foot[c].width; h = foot[c].height;
-            sc = F.height / h * 100;
-            tr(L, "ADBE Anchor Point").setValue([w / 2, h / 2]);
-            keys(tr(L, "ADBE Position"), [t0, t0 + 0.5, t1], [[W / 2 + dir * F.slide, F.y], [W / 2 + dir * 40, F.y], [W / 2 - dir * 40, F.y]], 60);
-            keys(tr(L, "ADBE Scale"), [t0, t1], [[sc, sc], [sc * F.push, sc * F.push]], 40);
+            profileShot(s);
         } else if (s.type === "face") {
             F = D.frame.face; c = s.chars[0];
+            if (s.wind) { windLayer(t0, t1, 45, false); }
             L = charLayer(c, t0, t1, { stepped: true, face: true });
             sc = F.faceW / facePx(c) * 100;
             place(L, faceAnchor(c), t0, t1, [W / 2 + dir * F.offx, F.y0], [W / 2 + dir * (F.offx - 40), F.y1], sc, sc * F.push);
             keys(tr(L, "ADBE Rotate Z"), [t0, t1], [dir * F.tilt, dir * (F.tilt - 3)], 40);
             fadeIn(L, t0, 2 * FR);
+            if (s.wind) { windLayer(t0, t1, 30, true); }
         } else if (s.type === "duo") {
             F = D.frame.duo;
             for (i = 0; i < 2; i++) {
@@ -621,23 +724,54 @@
     keys(tr(fl, "ADBE Opacity"), ft, fv, 0);
 
     // ---------------------------------------------------------- name cards
+    // left side of the first profile shot of each member: header + rule, name (letters on 16ths),
+    // role, big outlined number. Everything slides out to the left at the end.
+    function cardKeys(L, t0, a1, pos, from, mx) {
+        keys(tr(L, "ADBE Position"), [t0, t0 + 0.5, a1 - 0.3, a1],
+             [[pos[0] + from[0], pos[1] + from[1]], pos, pos, [pos[0] - 70, pos[1]]], 80);
+        keys(tr(L, "ADBE Opacity"), [t0, t0 + 0.3, a1 - 0.3, a1], [0, mx, mx, 0], 0);
+    }
+    function revealLetters(L, t0, n) {
+        try {
+            var tp = L.property("ADBE Text Properties");
+            var an = tp.property("ADBE Text Animators").addProperty("ADBE Text Animator");
+            var idx = an.propertyIndex;
+            tp.property("ADBE Text Animators").property(idx).property("ADBE Text Animator Properties").addProperty("ADBE Text Opacity");
+            tp.property("ADBE Text Animators").property(idx).property("ADBE Text Animator Properties").addProperty("ADBE Text Position 3D");
+            tp.property("ADBE Text Animators").property(idx).property("ADBE Text Selectors").addProperty("ADBE Text Selector");
+            an = tp.property("ADBE Text Animators").property(idx);
+            an.property("ADBE Text Animator Properties").property("ADBE Text Opacity").setValue(0);
+            an.property("ADBE Text Animator Properties").property("ADBE Text Position 3D").setValue([0, 80, 0]);
+            var st = an.property("ADBE Text Selectors").property(1).property("ADBE Text Percent Start");
+            st.setValuesAtTimes([t0, t0 + 0.12 * n], [0, 100]);
+        } catch (eA) { }
+    }
     for (sh = 0; sh < D.shots.length; sh++) {
         var cs = D.shots[sh];
         if (!cs.card) { continue; }
-        var ch = D.chars[cs.chars[0]];
-        var a0 = cs.t0 + 0.35, a1 = cs.t1 - 0.35;
-        var parts = [
-            [textLayer(comp, ch.no, 150, ch.accent, 0, ParagraphJustification.LEFT_JUSTIFY), [150, 820]],
-            [textLayer(comp, ch.label, 64, [1, 1, 1], 320, ParagraphJustification.LEFT_JUSTIFY), [158, 890]],
-            [textLayer(comp, ch.sub, 28, [1, 1, 1], 200, ParagraphJustification.LEFT_JUSTIFY), [162, 935]]
-        ];
-        for (var pj = 0; pj < parts.length; pj++) {
-            var tl = parts[pj][0], pos = parts[pj][1], dly = pj * 0.1;
-            tl.name = "CARD_" + ch.label + "_" + pj;
-            tl.inPoint = cs.t0; tl.outPoint = cs.t1;
-            keys(tr(tl, "ADBE Position"), [a0 + dly, a0 + dly + 0.6], [[pos[0] - 90, pos[1]], pos], 80);
-            keys(tr(tl, "ADBE Opacity"), [a0 + dly, a0 + dly + 0.4, a1 - 0.4, a1], [0, pj === 0 ? 85 : 100, pj === 0 ? 85 : 100, 0], 0);
-        }
+        var ch = D.chars[cs.chars[0]], CF = D.frame.flat;
+        var a0 = cs.t0 + 0.3, a1 = cs.t1 - 0.3;
+        var hd = textLayer(comp, "MEMBER  " + ch.no + " / 05", 30, ch.accent, 400, ParagraphJustification.LEFT_JUSTIFY);
+        hd.name = "CARD_" + ch.label + "_header";
+        cardKeys(hd, a0, a1, [150, CF.header], [-60, 0], 100);
+        var rl2 = shapeLayer(comp, "CARD_" + ch.label + "_rule");
+        shapePath(shapeGroup(rl2), [[0, 0], [560, 0]], false);
+        addStroke(rl2.property("ADBE Root Vectors Group").property(1).property("ADBE Vectors Group"), ch.accent, 3);
+        tr(rl2, "ADBE Anchor Point").setValue([0, 0]);
+        keys(tr(rl2, "ADBE Scale"), [a0 + 0.1, a0 + 0.6], [[0, 100], [100, 100]], 80);
+        cardKeys(rl2, a0 + 0.1, a1, [150, CF.header + 27.5], [0, 0], 100);
+        var nm = textLayer(comp, ch.label, CF.nameSize, [1, 1, 1], 60, ParagraphJustification.LEFT_JUSTIFY);
+        nm.name = "CARD_" + ch.label + "_name";
+        cardKeys(nm, a0 - 0.05, a1, [140, CF.name], [0, 0], 100);
+        revealLetters(nm, a0 + 0.25, ch.label.length);
+        var sb = textLayer(comp, ch.sub.toUpperCase(), 32, [1, 1, 1], 250, ParagraphJustification.LEFT_JUSTIFY);
+        sb.name = "CARD_" + ch.label + "_role";
+        cardKeys(sb, a0 + 0.8, a1, [150, CF.sub], [-40, 0], 85);
+        var no = textLayer(comp, ch.no, CF.noSize, ch.accent, 0, ParagraphJustification.LEFT_JUSTIFY, 3);
+        no.name = "CARD_" + ch.label + "_number";
+        cardKeys(no, a0 + 0.4, a1, [120, CF.no - CF.noSize * 0.06], [0, 80], 60);
+        var cards = [hd, rl2, nm, sb, no];
+        for (var cj = 0; cj < cards.length; cj++) { cards[cj].inPoint = cs.t0; cards[cj].outPoint = cs.t1; }
     }
 
     // --------------------------------------------------------------- title

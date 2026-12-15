@@ -9,10 +9,10 @@
 |---|---|
 | `MV_HeadwindSensation.jsx` | **AE에서 실행할 스크립트** |
 | `assets/song.mp3` | 음악 |
-| `assets/chars/*_body.png` | 전신 이미지(투명 PNG). Miyu는 `01_noir.png` |
-| `assets/chars/*_face.png` | 클로즈업용 흉상 이미지(투명 PNG) |
+| `assets/chars/*_body.png` | 전신 이미지(투명 PNG, AI 4배 업스케일) |
+| `assets/chars/*_face.png` | 클로즈업용 흉상 이미지(투명 PNG, AI 4배 업스케일) |
 | `assets/src/` | 원본 이미지: 5인 합본(`lineup.jpg`), 설정화 2장(`sheet_a.webp`, `sheet_b.webp`) |
-| `preview/MV_preview_960x540.mp4` | AE 없이 Python으로 렌더링한 타이밍·구도 미리보기 |
+| `preview/MV_preview_1280x720.mp4` | AE 없이 Python으로 렌더링한 타이밍·구도 미리보기 |
 | `tools/` | 타임라인 정의, 스크립트 생성기, 미리보기 렌더러, 캐릭터 추출 도구 |
 
 ## 캐릭터와 이미지
@@ -27,7 +27,7 @@
 
 - 이름과 특기는 프로필 카드를 따랐습니다. AZURE는 카드가 없어 임시 이름입니다.
 - 그룹명 Lumiéra는 엔딩 타이틀 부제에 들어갑니다.
-- 클로즈업은 화면 속 얼굴 폭(360px)으로 크기를 정합니다. 원화 대비 확대는 설정화 캐릭터가 약 3.4배, Miyu가 약 4.3배입니다(이전 버전은 7.8배). 주황 톤 눈 클로즈업은 일부러 크게 키운 연출이라 더 흐립니다.
+- 원화가 작아서(얼굴 폭 약 100px) 모든 조각을 애니 그림 전용 AI 업스케일러(Real-ESRGAN anime, 4배)로 키웠습니다. 그래서 클로즈업에서도 선이 뭉개지지 않고, 대부분의 컷에서는 오히려 축소해서 씁니다.
 - Miyu는 배경이 투명한 설정화가 없어서 5인 합본 그림을 씁니다. 그래서 팔이 원본 그대로 잘려 있습니다.
 
 ## 사용 방법
@@ -43,7 +43,7 @@
 레퍼런스 영상(홀로라이브 EN Advent "Team Tomodachi" 커버 MV)을 분석해 아래 연출을 옮겨 왔습니다.
 
 - 오프닝: 주황 듀오톤과 주사선을 깐 **눈 익스트림 클로즈업**, 이어서 빨간 **HUD 원형 링 타이틀 카드**와 STARRING 크레딧, 초상화 프레임
-- **단색 배경 전신 컷**: 캐릭터별 배경색(마젠타, 네이비, 퍼플, 살몬, 스카이)에 옆에서 미끄러져 들어옴
+- **멤버 소개(프로필) 컷**: 곡 제목의 '맞바람'을 모티프로 새로 디자인했습니다. 캐릭터 색 사선 그라데이션 위로 바람 줄기가 오른쪽에서 왼쪽으로 지나가고, 캐릭터는 허벅지까지 크게 바람을 거슬러 미끄러져 들어오며 잔상이 남습니다. 뒤로는 사선 띠와 대형 외곽선 이름이 흐르고, 왼쪽에 `MEMBER 0N / 05` 헤더, 이름(16분음표마다 한 글자씩), 역할, 외곽선 번호가 들어옵니다
 - **기울어진 중심 이탈 클로즈업**: 12fps 스텝 모션(애니메이션 "투스" 느낌)과 미세 흔들림
 - **듀오톤 틴트**: 시안, 보라, 그린, 블루 + 주사선
 - **사선 5분할 콜라주**: 패널이 위아래에서 교차로 들어옴
@@ -57,12 +57,12 @@
 | 구간 | 시간 | 연출 |
 |---|---|---|
 | INTRO | 0:00–0:08 | 눈 클로즈업(주황 톤) → HUD 타이틀 → 크레딧과 5인 초상화 |
-| VERSE 1 | 0:08–0:31 | AZURE, MIYU: 단색 배경 전신 + 기울어진 클로즈업, 이름 카드 |
-| PRE-CHORUS | 0:31–0:42 | RURI, HANA → "HEADWIND" 단어 인서트 |
+| VERSE 1 | 0:08–0:31 | 멤버 소개 01 MIYU → 클로즈업 → 02 AZURE → 클로즈업 → 03 RURI |
+| PRE-CHORUS | 0:31–0:42 | 04 SERA → 05 HANA → "HEADWIND" 단어 인서트 |
 | CHORUS 1 | 0:42–1:08 | 그룹 회전 → 5분할 → 틴트 클로즈업 → 패턴 → 투샷, 글리치·플래시 |
 | VERSE 2 | 1:08–1:36 | SERA, HANA → 투샷 |
 | BREAK | 1:36–1:41 | 흰 배경 실루엣 |
-| CHORUS 2 | 1:41–2:27 | 클로즈업 연타, 5분할, 패턴, 단색 전신, 투샷 |
+| CHORUS 2 | 1:41–2:27 | 클로즈업 연타, 5분할, 패턴, 프로필 컷, 투샷 |
 | BRIDGE | 2:27–2:38 | "SENSATION" → SERA(블루 톤) |
 | FINAL | 2:38–3:32 | 가장 빠른 전환, 최대 강도 |
 | OUTRO | 3:32–3:39 | 반짝이 실루엣 → 엔딩 타이틀 |
@@ -74,6 +74,7 @@
 - **글리치:** `CTRL › Glitch` 슬라이더 키가 띠 글리치(`FX_GlitchBand_*` 조정 레이어)의 세기를 정합니다. 0이면 꺼집니다.
 - **연출 강도:** `CTRL` 레이어의 `Intensity` 슬라이더(구간별 홀드 키)가 파티클, 빛 번짐, 빛줄기, 비트 펄스의 세기를 한꺼번에 조절합니다.
 - **비트 펄스:** `CTRL › BeatPulse`는 BPM 표현식입니다. 모든 캐릭터의 스케일과 흔들림이 이 값을 참조합니다.
+- **바람 줄기:** `FX_Wind` 프리컴프(줄기 30개)를 각 컷에서 `FX_Wind`(뒤)와 `FX_Wind_Front`(앞)로 씁니다. 불투명도로 세기를 조절하세요.
 - **캐릭터 이름:** `CARD_…` 텍스트 레이어에서 바로 고치거나, `tools/timeline.py`의 `CHARS`에서 고친 뒤 다시 생성하세요.
 - **이미지 교체:** 고해상도 원화가 생기면 같은 파일 이름으로 `assets/chars`에 덮어쓰세요. 배치는 비율로 계산되므로 스크립트만 다시 실행하면 됩니다. 흉상의 얼굴 위치(`face`)와 얼굴 폭(`faceW`)이 달라졌다면 `timeline.py`에서 그 값만 고치면 됩니다.
 - **가사 자막:** 가사가 없어 넣지 않았습니다. 마디 마커에 맞춰 텍스트 레이어를 추가하면 됩니다.
@@ -82,10 +83,13 @@
 
 ```bash
 cd tools
-python3 extract_sheets.py                    # 설정화에서 전신/흉상 다시 추출 (assets/src -> assets/chars)
+pip install ncnn numpy pillow
+# realesrgan-ncnn-vulkan 릴리스 zip(github.com/xinntao/Real-ESRGAN/releases)의 models 폴더 경로를 넘깁니다
+python3 extract_sheets.py <models 폴더>      # 설정화/합본에서 전신·흉상 추출 + AI 4배 업스케일 (assets/src -> assets/chars)
 # timeline.py 에서 SECTIONS / SHOTS / FRAME / CHARS 수정 후
 python3 build_jsx.py                         # ../MV_HeadwindSensation.jsx 재생성
 python3 render_preview.py ../preview/test.mp4 --from 40 --to 70   # 구간 미리보기 (numpy, Pillow, ffmpeg 필요)
+PREVIEW_SCALE=0.6667 python3 render_preview.py ../preview/test.mp4  # 1280x720로 렌더링
 ```
 
 미리보기는 AE 결과물과 같은 타임라인과 배치 계산을 쓰지만, 글로우·블러·폰트는 근사치입니다.

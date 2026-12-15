@@ -2,11 +2,13 @@
 
 Each piece is cropped from a sheet (which already has a transparent background),
 reduced to its largest connected piece (so neighbouring drawings do not leak in),
-optionally faded out at the bottom (busts), then upscaled 2x (Lanczos + light sharpen).
+optionally faded out at the bottom (busts), then upscaled 4x with Real-ESRGAN (anime model,
+see upscale.py). Miyu has no sheet: she is keyed out of the original lineup image.
 
-usage: python3 extract_sheets.py   (reads ../assets/src, writes ../assets/chars)
+usage: python3 extract_sheets.py MODEL_DIR   (reads ../assets/src, writes ../assets/chars)
+       MODEL_DIR = folder with realesrgan-x4plus-anime.param/.bin; without it Lanczos 2x is used.
 """
-import os
+import os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -24,10 +26,33 @@ PIECES = {
     'sera_face':  ('sheet_a.webp', (330, 500, 600, 772), (0.80, 1.0)),
     'hana_body':  ('sheet_a.webp', (756, 508, 936, 994), None),
     'hana_face':  ('sheet_a.webp', (1052, 512, 1322, 794), (0.80, 1.0)),
-    # Miyu has no transparent sheet: her bust comes from the lineup cut-out (already 3x)
-    'miyu_face':  ('../chars/01_noir.png', (0, 0, 606, 660), (0.70, 1.0)),
+    # Miyu: cut out of lineup.jpg (first panel) by cut_lineup_panel()
+    'miyu_body':  ('LINEUP', None, None),
+    'miyu_face':  ('LINEUP', (0, 0, 202, 220), (0.70, 1.0)),
 }
-NO_UPSCALE = {'miyu_face'}
+
+
+def cut_lineup_panel(x0=0, x1=204):
+    """Key the white background out of one panel of the lineup image (flood fill from the border)."""
+    A = np.asarray(Image.open(os.path.join(SRC, 'lineup.jpg')).convert('RGB')).astype(np.int16)[:, x0:x1]
+    mn, mx = A.min(2), A.max(2)
+    cand = (mn >= 228) & ((mx - mn) <= 18)
+    bg = np.zeros_like(cand)
+    bg[0, :] = cand[0, :]; bg[-1, :] = cand[-1, :]; bg[:, 0] = cand[:, 0]; bg[:, -1] = cand[:, -1]
+    while True:
+        g = bg.copy()
+        g[1:] |= bg[:-1]; g[:-1] |= bg[1:]; g[:, 1:] |= bg[:, :-1]; g[:, :-1] |= bg[:, 1:]
+        g &= cand
+        if (g == bg).all():
+            break
+        bg = g
+    a = Image.fromarray((~bg).astype(np.uint8) * 255).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
+    al = np.asarray(a).astype(np.float32) / 255
+    w = al.shape[1]; ramp = np.ones(w, np.float32); r = 22     # the panel cuts through her arms
+    ramp[:r] = np.linspace(0, 1, r); ramp[-r:] = np.linspace(1, 0, r)
+    al *= ramp[None, :]
+    img = Image.fromarray(np.dstack([A.astype(np.uint8), (al * 255).astype(np.uint8)]), 'RGBA')
+    return img.crop(img.getbbox())
 
 
 def largest_component(alpha, thr=24):
@@ -61,8 +86,16 @@ def largest_component(alpha, thr=24):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    net = None
+    if len(sys.argv) > 1:
+        sys.path.insert(0, HERE)
+        import upscale
+        net = upscale.load(sys.argv[1])
+    lineup = cut_lineup_panel()
     for name, (sheet, box, fade) in PIECES.items():
-        im = Image.open(os.path.join(SRC, sheet)).convert('RGBA').crop(box)
+        im = lineup if sheet == 'LINEUP' else Image.open(os.path.join(SRC, sheet)).convert('RGBA')
+        if box:
+            im = im.crop(box)
         arr = np.asarray(im).astype(np.float32)
         keep = largest_component(arr[..., 3].astype(np.uint8))
         arr[..., 3] *= keep
@@ -88,9 +121,10 @@ def main():
             arr[..., 3] *= ramp[:, None]
         out = Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGBA')
         out = out.crop(out.getbbox())
-        if name in NO_UPSCALE:
-            out.save(os.path.join(OUT, name + '.png'))
-            print(name, out.size)
+        if net is not None:
+            big = upscale.upscale(net, out)
+            big.save(os.path.join(OUT, name + '.png'), optimize=True)
+            print(name, out.size, '->', big.size)
             continue
         out = out.resize((out.width * 2, out.height * 2), Image.LANCZOS)
         rgb = out.convert('RGB').filter(ImageFilter.UnsharpMask(radius=2, percent=60, threshold=2))

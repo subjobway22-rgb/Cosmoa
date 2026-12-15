@@ -28,7 +28,7 @@ def hexrgb(h):
 # file = full-body image, faceFile = bust used for close-ups (both in assets/chars)
 # face = [x, y] face centre as a fraction of faceFile's width/height; faceW = face width / faceFile width
 CHARS = [
-    dict(id='noir',     file='01_noir.png',    faceFile='miyu_face.png',  face=[0.52, 0.49], faceW=0.42,
+    dict(id='noir',     file='miyu_body.png',  faceFile='miyu_face.png',  face=[0.52, 0.49], faceW=0.42,
          no='01', label='MIYU',  sub='vocal / songwriter', accent=hexrgb('#b9a8ff')),
     dict(id='glasses',  file='azure_body.png', faceFile='azure_face.png', face=[0.47, 0.47], faceW=0.50,
          no='02', label='AZURE', sub='quiet sky',          accent=hexrgb('#7fb2ff')),
@@ -55,8 +55,11 @@ SECTIONS = [
     ('OUTRO',      75, None, '#05030a', '#000000', 0.25),
 ]
 
-# Flat background colour used behind each character in 'flat' and 'pattern' shots
+# Flat background colour used behind each character in 'pattern' shots
 FLAT = {'noir': '#a8285e', 'glasses': '#0b0f86', 'twintail': '#5b23a8', 'fox': '#c26460', 'ribbon': '#2a8bd0'}
+# Profile ('flat') shots: diagonal gradient dark -> mid in each character's own colour
+PALETTE = {'noir': ('#100a22', '#45307e'), 'glasses': ('#05102a', '#245a9e'), 'twintail': ('#22071a', '#8e2c64'),
+           'fox': ('#241020', '#9c4e72'), 'ribbon': ('#1a0409', '#82122e')}
 
 # Duotone tints (black -> white), like the reference's orange / cyan / violet grades
 TINTS = {
@@ -70,7 +73,8 @@ TINTS = {
 # Shot list per section: (type, chars, bars[, options])
 #   eye     - extreme close-up of the eyes (stepped motion)
 #   hud     - HUD title card: rotating rings, title, then names + portrait frames
-#   flat    - one character, full body, on a flat colour, slides in (stepped motion)
+#   flat    - profile shot: one character large on a gradient with headwind streaks, a sliding band, a huge
+#             outlined name and a motion echo; the first one per character also gets the name card
 #   face    - tilted, off-centre close-up (stepped motion)
 #   duo     - two characters side by side
 #   lineup  - all five, group slowly rotates
@@ -81,8 +85,10 @@ TINTS = {
 # options: tint=<name in TINTS>, word='TEXT'
 SHOTS = {
     'INTRO':      [('eye', 'noir', 1, dict(tint='orange')), ('hud', 'all', 2)],
-    'VERSE 1':    [('flat', 'glasses', 2), ('face', 'glasses', 2), ('flat', 'noir', 2), ('face', 'noir', 2, dict(tint='violet'))],
-    'PRE-CHORUS': [('flat', 'twintail', 1), ('face', 'twintail', 1), ('flat', 'ribbon', 1), ('word', '', 1, dict(word='HEADWIND'))],
+    # members are introduced in order 01..05 before the first chorus
+    'VERSE 1':    [('flat', 'noir', 2), ('face', 'noir', 1), ('flat', 'glasses', 2), ('face', 'glasses', 1),
+                   ('flat', 'twintail', 2)],
+    'PRE-CHORUS': [('flat', 'fox', 1.5), ('flat', 'ribbon', 1.5), ('word', '', 1, dict(word='HEADWIND'))],
     'CHORUS 1':   [('lineup', 'all', 2), ('split', 'all', 1), ('face', 'fox', 1, dict(tint='cyan')), ('face', 'ribbon', 1),
                    ('pattern', 'fox', 1), ('duo', 'twintail,fox', 1), ('face', 'noir', 1, dict(tint='violet')), ('lineup', 'all', 1)],
     'VERSE 2':    [('flat', 'fox', 2), ('face', 'fox', 2), ('flat', 'ribbon', 2), ('face', 'ribbon', 2, dict(tint='cyan')),
@@ -105,7 +111,9 @@ SHOTS = {
 # Close-ups are sized by the on-screen face width, so the source art is never enlarged more than ~3.5x
 # (the eye shot is the stylised exception).
 FRAME = dict(
-    flat=dict(height=800, y=570, slide=1100, push=1.04),
+    # profile: body height, top edge y, x of the body (card shots / others), slide-in distance, echo offset
+    flat=dict(height=1250, top=118, xcard=1290, x=330, slide=900, push=1.03, echo=70, band=560,
+              bigName=560, header=250, name=470, nameSize=170, sub=540, no=935, noSize=300),
     face=dict(faceW=360, y0=500, y1=488, offx=150, tilt=8, push=1.06),
     eye=dict(faceW=640, lift=0.12, push=1.08),     # lift: eyes sit this many face widths above the face centre
     duo=dict(height=820, y=565, x0=360, x1=320, push=1.04),
@@ -156,17 +164,28 @@ def build():
             if typ == 'sil':
                 mode = 'glitter' if name == 'OUTRO' else 'dark'
             col = FLAT[CHARS[ids[0]]['id']] if ids else '#000000'
+            pal = [hexrgb(v) for v in PALETTE[CHARS[ids[0]]['id']]] if ids else None
             tint = TINTS.get(opt.get('tint', ''))
             shots.append(dict(type=typ, chars=ids, t0=round(s0, 3), t1=round(s1, 3), section=name,
                               dir=flip, card=card, flash=flash, mode=mode, fadeout=(name == 'OUTRO'),
-                              flat=hexrgb(col), word=opt.get('word', ''),
+                              flat=hexrgb(col), pal=pal, word=opt.get('word', ''),
                               tint=[hexrgb(tint[0]), hexrgb(tint[1])] if tint else None,
-                              stepped=typ in ('eye', 'flat', 'face')))
+                              wind=typ in ('flat', 'face') and not tint,
+                              stepped=typ in ('eye', 'face')))
         if b1 is not None:
             assert cur == b1, (name, cur, b1)
     return dict(bpm=BPM, offset=OFFSET, bar=BAR, duration=DURATION, fps=FPS, width=W, height=H, stepFps=STEP_FPS,
                 title=TITLE, titleSub=TITLE_SUB, frame=FRAME, chars=CHARS, sections=sections, shots=shots,
-                glitch=glitch, invert=invert)
+                glitch=glitch, invert=invert, wind=wind_streaks())
+
+
+def wind_streaks(n=30, seed=11):
+    """Headwind streaks for the FX_Wind precomp: [y, length, thickness, speed px/s, phase px, opacity 0..1]."""
+    import random
+    r = random.Random(seed)
+    return [[round(r.uniform(110, 970), 1), round(r.uniform(160, 720), 1), round(r.uniform(1.5, 4.5), 2),
+             round(r.uniform(1700, 3400), 1), round(r.uniform(0, 5000), 1), round(r.uniform(0.12, 0.5), 3)]
+            for _ in range(n)]
 
 
 if __name__ == '__main__':

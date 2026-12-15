@@ -9,7 +9,7 @@
  * 타이밍/컷 구성을 바꾸려면 timeline.py 를 고치고 build_jsx.py 를 다시 실행하세요.
  */
 (function () {
-    var D = {"bpm":84.99,"offset":0.235,"bar":2.823861630780092,"duration":219.38,"fps":24,"width":1920,"height":1080,"stepFps":12,"title":"HEADWIND SENSATION","titleSub":"Lumi\u00e9ra \u00b7 virtual idol group","frame":{"flat":{"height":800,"y":570,"slide":1100,"push":1.04},"face":{"faceW":360,"y0":500,"y1":488,"offx":150,"tilt":8,"push":1.06},"eye":{"faceW":640,"lift":0.12,"push":1.08},"duo":{"height":820,"y":565,"x0":360,"x1":320,"push":1.04},"lineup":{"height":820,"y":565,"rise":90,"gap":345,"push":1.035,"outro":0.92,"roll":2.5},"split":{"panels":5,"slant":110,"faceW":300},"pattern":{"cell":270,"icon":210,"speed":90,"ring":0.8},"hud":{"icon":190,"box":0.85},"word":{"size":190,"tracking":250}},"chars":[{"id":"noir","file":"01_noir.png","faceFile":"miyu_face.png","face":[0.52,0.49],"faceW":0.42,"no":"01","label":"MIYU","sub":"vocal / songwriter","accent":[0.7255,0.6588,1.0]},{"id":"glasses","file":"azure_body.png","faceFile":"azure_face.png","face":[0.47,0.47],"faceW":0.5,"no":"02","label":"AZURE","sub":"quiet sky","accent":[0.498,0.698,1.0]},{"id":"twintail","file":"ruri_body.png","faceFile":"ruri_face.png","face":[0.47,0.5],"faceW":0.42,"no":"03","label":"RURI","sub":"dance / game","accent":[1.0,0.5608,0.7529]},{"id":"fox","file":"sera_body.png","faceFile":"sera_face.png","face":[0.45,0.57],"faceW":0.38,"no":"04","label":"SERA","sub":"piano / ballet","accent":[1.0,0.8235,0.9176]},{"id":"ribbon","file":"hana_body.png","faceFile":"hana_face.png","face":[0.41,0.55],"faceW":0.4,"no":"05","label":"HANA","sub":"rap / performance","accent":[1.0,0.251,0.3765]}],"sections":[{"name":"INTRO","t0":0.0,"t1":8.707,"top":[0.0784,0.0157,0.0392],"bottom":[0.1647,0.0392,0.0784],"intensity":0.2},{"name":"VERSE 1","t0":8.707,"t1":31.297,"top":[0.051,0.0627,0.1882],"bottom":[0.2275,0.2471,0.5608],"intensity":0.3},{"name":"PRE-CHORUS","t0":31.297,"t1":42.593,"top":[0.1098,0.051,0.1804],"bottom":[0.4784,0.1843,0.4784],"intensity":0.6},{"name":"CHORUS 1","t0":42.593,"t1":68.008,"top":[0.0706,0.0392,0.1412],"bottom":[0.3529,0.1647,0.6039],"intensity":1.0},{"name":"VERSE 2","t0":68.008,"t1":96.246,"top":[0.0392,0.0784,0.1255],"bottom":[0.1843,0.3725,0.4784],"intensity":0.35},{"name":"BREAK","t0":96.246,"t1":101.894,"top":[0.9569,0.949,1.0],"bottom":[0.8118,0.8392,1.0],"intensity":0.5},{"name":"CHORUS 2","t0":101.894,"t1":147.076,"top":[0.051,0.0314,0.1255],"bottom":[0.2314,0.1843,0.6902],"intensity":1.0},{"name":"BRIDGE","t0":147.076,"t1":158.371,"top":[0.0196,0.0275,0.0588],"bottom":[0.1137,0.1647,0.3529],"intensity":0.4},{"name":"FINAL","t0":158.371,"t1":212.025,"top":[0.102,0.0314,0.1255],"bottom":[0.6275,0.1882,0.4157],"intensity":1.0},{"name":"OUTRO","t0":212.025,"t1":219.38,"top":[0.0196,0.0118,0.0392],"bottom":[0.0,0.0,0.0],"intensity":0.25}],"shots":[{"type":"eye","chars":[0],"t0":0.0,"t1":3.059,"section":"INTRO","dir":-1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":[[0.1333,0.0157,0.0],[1.0,0.6902,0.4392]],"stepped":true},{"type":"hud","chars":[0,1,2,3,4],"t0":3.059,"t1":8.707,"section":"INTRO","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"flat","chars":[1],"t0":8.707,"t1":14.354,"section":"VERSE 1","dir":-1,"card":true,"flash":0.0,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":null,"stepped":true},{"type":"face","chars":[1],"t0":14.354,"t1":20.002,"section":"VERSE 1","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":null,"stepped":true},{"type":"flat","chars":[0],"t0":20.002,"t1":25.65,"section":"VERSE 1","dir":-1,"card":true,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":true},{"type":"face","chars":[0],"t0":25.65,"t1":31.297,"section":"VERSE 1","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":[[0.0706,0.0,0.1647],[0.902,0.7216,1.0]],"stepped":true},{"type":"flat","chars":[2],"t0":31.297,"t1":34.121,"section":"PRE-CHORUS","dir":-1,"card":true,"flash":0.6,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":true},{"type":"face","chars":[2],"t0":34.121,"t1":36.945,"section":"PRE-CHORUS","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":true},{"type":"flat","chars":[4],"t0":36.945,"t1":39.769,"section":"PRE-CHORUS","dir":-1,"card":true,"flash":0.0,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"word":"","tint":null,"stepped":true},{"type":"word","chars":[],"t0":39.769,"t1":42.593,"section":"PRE-CHORUS","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.0,0.0,0.0],"word":"HEADWIND","tint":null,"stepped":false},{"type":"lineup","chars":[0,1,2,3,4],"t0":42.593,"t1":48.241,"section":"CHORUS 1","dir":-1,"card":false,"flash":0.9,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"split","chars":[0,1,2,3,4],"t0":48.241,"t1":51.065,"section":"CHORUS 1","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"face","chars":[3],"t0":51.065,"t1":53.888,"section":"CHORUS 1","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":[[0.0,0.0941,0.149],[0.6824,0.9647,1.0]],"stepped":true},{"type":"face","chars":[4],"t0":53.888,"t1":56.712,"section":"CHORUS 1","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"word":"","tint":null,"stepped":true},{"type":"pattern","chars":[3],"t0":56.712,"t1":59.536,"section":"CHORUS 1","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":false},{"type":"duo","chars":[2,3],"t0":59.536,"t1":62.36,"section":"CHORUS 1","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":false},{"type":"face","chars":[0],"t0":62.36,"t1":65.184,"section":"CHORUS 1","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":[[0.0706,0.0,0.1647],[0.902,0.7216,1.0]],"stepped":true},{"type":"lineup","chars":[0,1,2,3,4],"t0":65.184,"t1":68.008,"section":"CHORUS 1","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"flat","chars":[3],"t0":68.008,"t1":73.655,"section":"VERSE 2","dir":-1,"card":true,"flash":0.6,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":true},{"type":"face","chars":[3],"t0":73.655,"t1":79.303,"section":"VERSE 2","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":true},{"type":"flat","chars":[4],"t0":79.303,"t1":84.951,"section":"VERSE 2","dir":-1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"word":"","tint":null,"stepped":true},{"type":"face","chars":[4],"t0":84.951,"t1":90.599,"section":"VERSE 2","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"word":"","tint":[[0.0,0.0941,0.149],[0.6824,0.9647,1.0]],"stepped":true},{"type":"duo","chars":[0,4],"t0":90.599,"t1":96.246,"section":"VERSE 2","dir":-1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"sil","chars":[0,1,2,3,4],"t0":96.246,"t1":101.894,"section":"BREAK","dir":1,"card":false,"flash":0.6,"mode":"dark","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"lineup","chars":[0,1,2,3,4],"t0":101.894,"t1":107.542,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.9,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"face","chars":[0],"t0":107.542,"t1":110.366,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":true},{"type":"face","chars":[1],"t0":110.366,"t1":113.189,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":[[0.0,0.0941,0.149],[0.6824,0.9647,1.0]],"stepped":true},{"type":"split","chars":[0,1,2,3,4],"t0":113.189,"t1":116.013,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"face","chars":[2],"t0":116.013,"t1":118.837,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":[[0.0706,0.0,0.1647],[0.902,0.7216,1.0]],"stepped":true},{"type":"face","chars":[3],"t0":118.837,"t1":121.661,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":true},{"type":"pattern","chars":[0],"t0":121.661,"t1":124.485,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"flat","chars":[1],"t0":124.485,"t1":127.309,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":null,"stepped":true},{"type":"flat","chars":[2],"t0":127.309,"t1":130.133,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":true},{"type":"duo","chars":[1,0],"t0":130.133,"t1":135.78,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":null,"stepped":false},{"type":"duo","chars":[2,4],"t0":135.78,"t1":141.428,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":false},{"type":"lineup","chars":[0,1,2,3,4],"t0":141.428,"t1":147.076,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"word","chars":[],"t0":147.076,"t1":149.9,"section":"BRIDGE","dir":-1,"card":false,"flash":0.6,"mode":"","fadeout":false,"flat":[0.0,0.0,0.0],"word":"SENSATION","tint":null,"stepped":false},{"type":"flat","chars":[3],"t0":149.9,"t1":152.724,"section":"BRIDGE","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":true},{"type":"face","chars":[3],"t0":152.724,"t1":158.371,"section":"BRIDGE","dir":-1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":[[0.0,0.0235,0.1647],[0.6235,0.7529,1.0]],"stepped":true},{"type":"lineup","chars":[0,1,2,3,4],"t0":158.371,"t1":166.843,"section":"FINAL","dir":1,"card":false,"flash":0.9,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"split","chars":[0,1,2,3,4],"t0":166.843,"t1":169.667,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"face","chars":[4],"t0":169.667,"t1":172.491,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"word":"","tint":null,"stepped":true},{"type":"face","chars":[0],"t0":172.491,"t1":175.314,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":[[0.0,0.102,0.0471],[0.8392,1.0,0.6039]],"stepped":true},{"type":"face","chars":[2],"t0":175.314,"t1":178.138,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":true},{"type":"face","chars":[1],"t0":178.138,"t1":180.962,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":[[0.0,0.0941,0.149],[0.6824,0.9647,1.0]],"stepped":true},{"type":"face","chars":[3],"t0":180.962,"t1":183.786,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":true},{"type":"pattern","chars":[4],"t0":183.786,"t1":186.61,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"word":"","tint":null,"stepped":false},{"type":"flat","chars":[0],"t0":186.61,"t1":189.434,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":true},{"type":"flat","chars":[1],"t0":189.434,"t1":192.258,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":null,"stepped":true},{"type":"flat","chars":[2],"t0":192.258,"t1":195.081,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":true},{"type":"duo","chars":[3,4],"t0":195.081,"t1":200.729,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":false},{"type":"duo","chars":[0,1],"t0":200.729,"t1":206.377,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"lineup","chars":[0,1,2,3,4],"t0":206.377,"t1":212.025,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"sil","chars":[0,1,2,3,4],"t0":212.025,"t1":219.38,"section":"OUTRO","dir":1,"card":false,"flash":0.6,"mode":"glitter","fadeout":true,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false}],"glitch":[[0.0,0.9,0.25],[39.769,0.6,0.25],[42.593,0.9,0.25],[48.241,0.6,0.25],[51.065,0.6,0.25],[53.888,0.6,0.25],[56.712,0.6,0.25],[59.536,0.6,0.25],[62.36,0.6,0.25],[65.184,0.6,0.25],[101.894,0.9,0.25],[107.542,0.6,0.25],[110.366,0.6,0.25],[113.189,0.6,0.25],[116.013,0.6,0.25],[118.837,0.6,0.25],[121.661,0.6,0.25],[124.485,0.6,0.25],[127.309,0.6,0.25],[130.133,0.6,0.25],[135.78,0.6,0.25],[141.428,0.6,0.25],[147.076,0.9,0.25],[158.371,0.9,0.25],[166.843,0.6,0.25],[169.667,0.6,0.25],[172.491,0.6,0.25],[175.314,0.6,0.25],[178.138,0.6,0.25],[180.962,0.6,0.25],[183.786,0.6,0.25],[186.61,0.6,0.25],[189.434,0.6,0.25],[192.258,0.6,0.25],[195.081,0.6,0.25],[200.729,0.6,0.25],[206.377,0.6,0.25]],"invert":[42.593,101.894,158.371]};
+    var D = {"bpm":84.99,"offset":0.235,"bar":2.823861630780092,"duration":219.38,"fps":24,"width":1920,"height":1080,"stepFps":12,"title":"HEADWIND SENSATION","titleSub":"Lumi\u00e9ra \u00b7 virtual idol group","frame":{"flat":{"height":1250,"top":118,"xcard":1290,"x":330,"slide":900,"push":1.03,"echo":70,"band":560,"bigName":560,"header":250,"name":470,"nameSize":170,"sub":540,"no":935,"noSize":300},"face":{"faceW":360,"y0":500,"y1":488,"offx":150,"tilt":8,"push":1.06},"eye":{"faceW":640,"lift":0.12,"push":1.08},"duo":{"height":820,"y":565,"x0":360,"x1":320,"push":1.04},"lineup":{"height":820,"y":565,"rise":90,"gap":345,"push":1.035,"outro":0.92,"roll":2.5},"split":{"panels":5,"slant":110,"faceW":300},"pattern":{"cell":270,"icon":210,"speed":90,"ring":0.8},"hud":{"icon":190,"box":0.85},"word":{"size":190,"tracking":250}},"chars":[{"id":"noir","file":"miyu_body.png","faceFile":"miyu_face.png","face":[0.52,0.49],"faceW":0.42,"no":"01","label":"MIYU","sub":"vocal / songwriter","accent":[0.7255,0.6588,1.0]},{"id":"glasses","file":"azure_body.png","faceFile":"azure_face.png","face":[0.47,0.47],"faceW":0.5,"no":"02","label":"AZURE","sub":"quiet sky","accent":[0.498,0.698,1.0]},{"id":"twintail","file":"ruri_body.png","faceFile":"ruri_face.png","face":[0.47,0.5],"faceW":0.42,"no":"03","label":"RURI","sub":"dance / game","accent":[1.0,0.5608,0.7529]},{"id":"fox","file":"sera_body.png","faceFile":"sera_face.png","face":[0.45,0.57],"faceW":0.38,"no":"04","label":"SERA","sub":"piano / ballet","accent":[1.0,0.8235,0.9176]},{"id":"ribbon","file":"hana_body.png","faceFile":"hana_face.png","face":[0.41,0.55],"faceW":0.4,"no":"05","label":"HANA","sub":"rap / performance","accent":[1.0,0.251,0.3765]}],"sections":[{"name":"INTRO","t0":0.0,"t1":8.707,"top":[0.0784,0.0157,0.0392],"bottom":[0.1647,0.0392,0.0784],"intensity":0.2},{"name":"VERSE 1","t0":8.707,"t1":31.297,"top":[0.051,0.0627,0.1882],"bottom":[0.2275,0.2471,0.5608],"intensity":0.3},{"name":"PRE-CHORUS","t0":31.297,"t1":42.593,"top":[0.1098,0.051,0.1804],"bottom":[0.4784,0.1843,0.4784],"intensity":0.6},{"name":"CHORUS 1","t0":42.593,"t1":68.008,"top":[0.0706,0.0392,0.1412],"bottom":[0.3529,0.1647,0.6039],"intensity":1.0},{"name":"VERSE 2","t0":68.008,"t1":96.246,"top":[0.0392,0.0784,0.1255],"bottom":[0.1843,0.3725,0.4784],"intensity":0.35},{"name":"BREAK","t0":96.246,"t1":101.894,"top":[0.9569,0.949,1.0],"bottom":[0.8118,0.8392,1.0],"intensity":0.5},{"name":"CHORUS 2","t0":101.894,"t1":147.076,"top":[0.051,0.0314,0.1255],"bottom":[0.2314,0.1843,0.6902],"intensity":1.0},{"name":"BRIDGE","t0":147.076,"t1":158.371,"top":[0.0196,0.0275,0.0588],"bottom":[0.1137,0.1647,0.3529],"intensity":0.4},{"name":"FINAL","t0":158.371,"t1":212.025,"top":[0.102,0.0314,0.1255],"bottom":[0.6275,0.1882,0.4157],"intensity":1.0},{"name":"OUTRO","t0":212.025,"t1":219.38,"top":[0.0196,0.0118,0.0392],"bottom":[0.0,0.0,0.0],"intensity":0.25}],"shots":[{"type":"eye","chars":[0],"t0":0.0,"t1":3.059,"section":"INTRO","dir":-1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":[[0.1333,0.0157,0.0],[1.0,0.6902,0.4392]],"wind":false,"stepped":true},{"type":"hud","chars":[0,1,2,3,4],"t0":3.059,"t1":8.707,"section":"INTRO","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"flat","chars":[0],"t0":8.707,"t1":14.354,"section":"VERSE 1","dir":-1,"card":true,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":true,"stepped":false},{"type":"face","chars":[0],"t0":14.354,"t1":17.178,"section":"VERSE 1","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":true,"stepped":true},{"type":"flat","chars":[1],"t0":17.178,"t1":22.826,"section":"VERSE 1","dir":-1,"card":true,"flash":0.0,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"pal":[[0.0196,0.0627,0.1647],[0.1412,0.3529,0.6196]],"word":"","tint":null,"wind":true,"stepped":false},{"type":"face","chars":[1],"t0":22.826,"t1":25.65,"section":"VERSE 1","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"pal":[[0.0196,0.0627,0.1647],[0.1412,0.3529,0.6196]],"word":"","tint":null,"wind":true,"stepped":true},{"type":"flat","chars":[2],"t0":25.65,"t1":31.297,"section":"VERSE 1","dir":-1,"card":true,"flash":0.0,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"pal":[[0.1333,0.0275,0.102],[0.5569,0.1725,0.3922]],"word":"","tint":null,"wind":true,"stepped":false},{"type":"flat","chars":[3],"t0":31.297,"t1":35.533,"section":"PRE-CHORUS","dir":1,"card":true,"flash":0.6,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"pal":[[0.1412,0.0627,0.1255],[0.6118,0.3059,0.4471]],"word":"","tint":null,"wind":true,"stepped":false},{"type":"flat","chars":[4],"t0":35.533,"t1":39.769,"section":"PRE-CHORUS","dir":-1,"card":true,"flash":0.0,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"pal":[[0.102,0.0157,0.0353],[0.5098,0.0706,0.1804]],"word":"","tint":null,"wind":true,"stepped":false},{"type":"word","chars":[],"t0":39.769,"t1":42.593,"section":"PRE-CHORUS","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.0,0.0,0.0],"pal":null,"word":"HEADWIND","tint":null,"wind":false,"stepped":false},{"type":"lineup","chars":[0,1,2,3,4],"t0":42.593,"t1":48.241,"section":"CHORUS 1","dir":-1,"card":false,"flash":0.9,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"split","chars":[0,1,2,3,4],"t0":48.241,"t1":51.065,"section":"CHORUS 1","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"face","chars":[3],"t0":51.065,"t1":53.888,"section":"CHORUS 1","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"pal":[[0.1412,0.0627,0.1255],[0.6118,0.3059,0.4471]],"word":"","tint":[[0.0,0.0941,0.149],[0.6824,0.9647,1.0]],"wind":false,"stepped":true},{"type":"face","chars":[4],"t0":53.888,"t1":56.712,"section":"CHORUS 1","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"pal":[[0.102,0.0157,0.0353],[0.5098,0.0706,0.1804]],"word":"","tint":null,"wind":true,"stepped":true},{"type":"pattern","chars":[3],"t0":56.712,"t1":59.536,"section":"CHORUS 1","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"pal":[[0.1412,0.0627,0.1255],[0.6118,0.3059,0.4471]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"duo","chars":[2,3],"t0":59.536,"t1":62.36,"section":"CHORUS 1","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"pal":[[0.1333,0.0275,0.102],[0.5569,0.1725,0.3922]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"face","chars":[0],"t0":62.36,"t1":65.184,"section":"CHORUS 1","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":[[0.0706,0.0,0.1647],[0.902,0.7216,1.0]],"wind":false,"stepped":true},{"type":"lineup","chars":[0,1,2,3,4],"t0":65.184,"t1":68.008,"section":"CHORUS 1","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"flat","chars":[3],"t0":68.008,"t1":73.655,"section":"VERSE 2","dir":-1,"card":false,"flash":0.6,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"pal":[[0.1412,0.0627,0.1255],[0.6118,0.3059,0.4471]],"word":"","tint":null,"wind":true,"stepped":false},{"type":"face","chars":[3],"t0":73.655,"t1":79.303,"section":"VERSE 2","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"pal":[[0.1412,0.0627,0.1255],[0.6118,0.3059,0.4471]],"word":"","tint":null,"wind":true,"stepped":true},{"type":"flat","chars":[4],"t0":79.303,"t1":84.951,"section":"VERSE 2","dir":-1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"pal":[[0.102,0.0157,0.0353],[0.5098,0.0706,0.1804]],"word":"","tint":null,"wind":true,"stepped":false},{"type":"face","chars":[4],"t0":84.951,"t1":90.599,"section":"VERSE 2","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"pal":[[0.102,0.0157,0.0353],[0.5098,0.0706,0.1804]],"word":"","tint":[[0.0,0.0941,0.149],[0.6824,0.9647,1.0]],"wind":false,"stepped":true},{"type":"duo","chars":[0,4],"t0":90.599,"t1":96.246,"section":"VERSE 2","dir":-1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"sil","chars":[0,1,2,3,4],"t0":96.246,"t1":101.894,"section":"BREAK","dir":1,"card":false,"flash":0.6,"mode":"dark","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"lineup","chars":[0,1,2,3,4],"t0":101.894,"t1":107.542,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.9,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"face","chars":[0],"t0":107.542,"t1":110.366,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":true,"stepped":true},{"type":"face","chars":[1],"t0":110.366,"t1":113.189,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"pal":[[0.0196,0.0627,0.1647],[0.1412,0.3529,0.6196]],"word":"","tint":[[0.0,0.0941,0.149],[0.6824,0.9647,1.0]],"wind":false,"stepped":true},{"type":"split","chars":[0,1,2,3,4],"t0":113.189,"t1":116.013,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"face","chars":[2],"t0":116.013,"t1":118.837,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"pal":[[0.1333,0.0275,0.102],[0.5569,0.1725,0.3922]],"word":"","tint":[[0.0706,0.0,0.1647],[0.902,0.7216,1.0]],"wind":false,"stepped":true},{"type":"face","chars":[3],"t0":118.837,"t1":121.661,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"pal":[[0.1412,0.0627,0.1255],[0.6118,0.3059,0.4471]],"word":"","tint":null,"wind":true,"stepped":true},{"type":"pattern","chars":[0],"t0":121.661,"t1":124.485,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"flat","chars":[1],"t0":124.485,"t1":127.309,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"pal":[[0.0196,0.0627,0.1647],[0.1412,0.3529,0.6196]],"word":"","tint":null,"wind":true,"stepped":false},{"type":"flat","chars":[2],"t0":127.309,"t1":130.133,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"pal":[[0.1333,0.0275,0.102],[0.5569,0.1725,0.3922]],"word":"","tint":null,"wind":true,"stepped":false},{"type":"duo","chars":[1,0],"t0":130.133,"t1":135.78,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"pal":[[0.0196,0.0627,0.1647],[0.1412,0.3529,0.6196]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"duo","chars":[2,4],"t0":135.78,"t1":141.428,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"pal":[[0.1333,0.0275,0.102],[0.5569,0.1725,0.3922]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"lineup","chars":[0,1,2,3,4],"t0":141.428,"t1":147.076,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"word","chars":[],"t0":147.076,"t1":149.9,"section":"BRIDGE","dir":-1,"card":false,"flash":0.6,"mode":"","fadeout":false,"flat":[0.0,0.0,0.0],"pal":null,"word":"SENSATION","tint":null,"wind":false,"stepped":false},{"type":"flat","chars":[3],"t0":149.9,"t1":152.724,"section":"BRIDGE","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"pal":[[0.1412,0.0627,0.1255],[0.6118,0.3059,0.4471]],"word":"","tint":null,"wind":true,"stepped":false},{"type":"face","chars":[3],"t0":152.724,"t1":158.371,"section":"BRIDGE","dir":-1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"pal":[[0.1412,0.0627,0.1255],[0.6118,0.3059,0.4471]],"word":"","tint":[[0.0,0.0235,0.1647],[0.6235,0.7529,1.0]],"wind":false,"stepped":true},{"type":"lineup","chars":[0,1,2,3,4],"t0":158.371,"t1":166.843,"section":"FINAL","dir":1,"card":false,"flash":0.9,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"split","chars":[0,1,2,3,4],"t0":166.843,"t1":169.667,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"face","chars":[4],"t0":169.667,"t1":172.491,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"pal":[[0.102,0.0157,0.0353],[0.5098,0.0706,0.1804]],"word":"","tint":null,"wind":true,"stepped":true},{"type":"face","chars":[0],"t0":172.491,"t1":175.314,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":[[0.0,0.102,0.0471],[0.8392,1.0,0.6039]],"wind":false,"stepped":true},{"type":"face","chars":[2],"t0":175.314,"t1":178.138,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"pal":[[0.1333,0.0275,0.102],[0.5569,0.1725,0.3922]],"word":"","tint":null,"wind":true,"stepped":true},{"type":"face","chars":[1],"t0":178.138,"t1":180.962,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"pal":[[0.0196,0.0627,0.1647],[0.1412,0.3529,0.6196]],"word":"","tint":[[0.0,0.0941,0.149],[0.6824,0.9647,1.0]],"wind":false,"stepped":true},{"type":"face","chars":[3],"t0":180.962,"t1":183.786,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"pal":[[0.1412,0.0627,0.1255],[0.6118,0.3059,0.4471]],"word":"","tint":null,"wind":true,"stepped":true},{"type":"pattern","chars":[4],"t0":183.786,"t1":186.61,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"pal":[[0.102,0.0157,0.0353],[0.5098,0.0706,0.1804]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"flat","chars":[0],"t0":186.61,"t1":189.434,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":true,"stepped":false},{"type":"flat","chars":[1],"t0":189.434,"t1":192.258,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"pal":[[0.0196,0.0627,0.1647],[0.1412,0.3529,0.6196]],"word":"","tint":null,"wind":true,"stepped":false},{"type":"flat","chars":[2],"t0":192.258,"t1":195.081,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"pal":[[0.1333,0.0275,0.102],[0.5569,0.1725,0.3922]],"word":"","tint":null,"wind":true,"stepped":false},{"type":"duo","chars":[3,4],"t0":195.081,"t1":200.729,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"pal":[[0.1412,0.0627,0.1255],[0.6118,0.3059,0.4471]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"duo","chars":[0,1],"t0":200.729,"t1":206.377,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"lineup","chars":[0,1,2,3,4],"t0":206.377,"t1":212.025,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false},{"type":"sil","chars":[0,1,2,3,4],"t0":212.025,"t1":219.38,"section":"OUTRO","dir":1,"card":false,"flash":0.6,"mode":"glitter","fadeout":true,"flat":[0.6588,0.1569,0.3686],"pal":[[0.0627,0.0392,0.1333],[0.2706,0.1882,0.4941]],"word":"","tint":null,"wind":false,"stepped":false}],"glitch":[[0.0,0.9,0.25],[39.769,0.6,0.25],[42.593,0.9,0.25],[48.241,0.6,0.25],[51.065,0.6,0.25],[53.888,0.6,0.25],[56.712,0.6,0.25],[59.536,0.6,0.25],[62.36,0.6,0.25],[65.184,0.6,0.25],[101.894,0.9,0.25],[107.542,0.6,0.25],[110.366,0.6,0.25],[113.189,0.6,0.25],[116.013,0.6,0.25],[118.837,0.6,0.25],[121.661,0.6,0.25],[124.485,0.6,0.25],[127.309,0.6,0.25],[130.133,0.6,0.25],[135.78,0.6,0.25],[141.428,0.6,0.25],[147.076,0.9,0.25],[158.371,0.9,0.25],[166.843,0.6,0.25],[169.667,0.6,0.25],[172.491,0.6,0.25],[175.314,0.6,0.25],[178.138,0.6,0.25],[180.962,0.6,0.25],[183.786,0.6,0.25],[186.61,0.6,0.25],[189.434,0.6,0.25],[192.258,0.6,0.25],[195.081,0.6,0.25],[200.729,0.6,0.25],[206.377,0.6,0.25]],"invert":[42.593,101.894,158.371],"wind":[[499.0,473.5,4.27,2491.6,2539.2,0.343],[268.8,446.7,3.39,3048.1,470.6,0.235],[188.0,613.4,3.58,1771.2,4911.0,0.487],[672.4,504.7,1.97,1725.5,2641.9,0.143],[273.6,295.5,1.59,2488.7,2202.7,0.44],[556.4,518.6,3.0,2826.2,2286.6,0.226],[968.0,717.6,4.02,2903.3,1576.4,0.207],[358.6,199.3,3.8,2380.7,4232.9,0.267],[933.9,634.5,1.5,2056.5,4551.4,0.299],[953.1,382.6,1.72,2770.1,3892.6,0.223],[184.9,346.2,4.39,2988.7,590.0,0.214],[196.9,193.5,3.89,2002.1,2796.5,0.29],[274.0,569.9,1.89,2794.3,582.5,0.28],[293.1,311.1,4.41,3065.8,1520.7,0.456],[291.2,380.8,4.06,2791.1,501.7,0.496],[293.4,304.6,3.82,2259.2,1481.6,0.148],[187.5,486.3,2.23,2722.2,1858.5,0.292],[934.9,430.9,3.22,3173.1,914.1,0.179],[891.2,618.0,2.25,2022.7,3697.1,0.477],[279.1,692.1,4.15,2726.0,2107.3,0.159],[143.3,699.1,2.22,2897.8,1284.9,0.433],[623.0,324.3,2.03,2924.6,343.9,0.207],[591.1,637.3,3.34,2176.4,4586.8,0.198],[124.3,310.7,2.84,1802.8,881.3,0.26],[602.1,233.7,2.59,3214.6,4902.5,0.37],[704.5,487.3,1.92,1759.6,89.5,0.466],[712.8,699.2,1.56,2781.5,2411.2,0.398],[384.3,719.6,1.73,2628.4,3685.0,0.462],[743.9,554.1,3.88,3255.5,1759.2,0.38],[884.7,647.8,2.75,3043.9,4317.4,0.338]]};
 
     // ------------------------------------------------------------------ setup
     var ROOT = File($.fileName).parent;
@@ -113,15 +113,23 @@
         setParam(fx, "1d", 0, amount);
         return fx;
     }
-    function textLayer(comp, str, size, color, tracking, just) {
+    // outline: stroke width in px -> stroke-only text in `color`
+    function textLayer(comp, str, size, color, tracking, just, outline) {
         var l = comp.layers.addText(str);
         var sp = l.property("ADBE Text Properties").property("ADBE Text Document");
         var td = sp.value;
         try { td.resetCharStyle(); } catch (e) { }
         td.fontSize = size;
-        td.applyFill = true;
-        td.fillColor = [color[0], color[1], color[2]];
-        td.applyStroke = false;
+        if (outline) {
+            td.applyFill = false;
+            td.applyStroke = true;
+            td.strokeColor = [color[0], color[1], color[2]];
+            td.strokeWidth = outline;
+        } else {
+            td.applyFill = true;
+            td.fillColor = [color[0], color[1], color[2]];
+            td.applyStroke = false;
+        }
         td.tracking = tracking || 0;
         try { td.font = "Arial-BoldMT"; } catch (e2) { }
         td.justification = just || ParagraphJustification.CENTER_JUSTIFY;
@@ -265,6 +273,33 @@
     pBack.blendingMode = BlendingMode.ADD;
     tr(pBack, "ADBE Opacity").expression = "var I=" + CTRL + ".effect(\"Intensity\")(1); 35+65*I;";
 
+    // headwind streaks (precomp): thin white lines flying right -> left, used in profile / close-up shots
+    var wc = proj.items.addComp("FX_Wind", W, H, 1, DUR + 60, FPS);
+    wc.parentFolder = bin;
+    for (var wi = 0; wi < D.wind.length; wi++) {
+        var wv = D.wind[wi];   // y, length, thickness, speed, phase, opacity
+        var wl = shapeLayer(wc, "streak_" + (wi + 1));
+        var wg = shapeGroup(wl);
+        var wr = wg.addProperty("ADBE Vector Shape - Rect");
+        wr.property("ADBE Vector Rect Size").setValue([wv[1], wv[2]]);
+        wr.property("ADBE Vector Rect Roundness").setValue(wv[2] / 2);
+        addFill(wg, [1, 1, 1]);
+        tr(wl, "ADBE Opacity").setValue(wv[5] * 100);
+        tr(wl, "ADBE Position").expression =
+            "var L=" + wv[1] + ", span=thisComp.width+L+400;\n" +
+            "[thisComp.width+200-((time*" + wv[3] + "+" + wv[4] + ")%span)+L/2, " + wv[0] + "];";
+    }
+    // back: behind the characters; front: same streaks 19 s later, fainter
+    function windLayer(t0, t1, opacity, front) {
+        var l = comp.layers.add(wc);
+        l.name = front ? "FX_Wind_Front" : "FX_Wind";
+        l.startTime = front ? -19 : 0;
+        l.inPoint = t0; l.outPoint = t1;
+        l.blendingMode = BlendingMode.ADD;
+        tr(l, "ADBE Opacity").setValue(opacity);
+        return l;
+    }
+
     // ---------------------------------------------------------- characters
     var STEP = "posterizeTime(" + D.stepFps + ");\n";
     var EXP_STEP_JITTER =
@@ -280,13 +315,19 @@
         L.name = c.no + "_" + c.label + (opts.face ? "_face" : "");
         L.inPoint = t0;
         L.outPoint = t1;
+        // the art is 4x upscaled and mostly shown smaller: resample it with the best filter
+        try { L.quality = LayerQuality.BEST; } catch (eq) { }
+        try { L.samplingQuality = LayerSamplingQuality.BICUBIC; } catch (es) { }
         // soft coloured rim glow (Drop Shadow with distance 0)
-        var ds = L.property("ADBE Effect Parade").addProperty("ADBE Drop Shadow");
-        setParam(ds, "color", 0, rgba(c.accent));
-        var op = nthParam(ds, "1d", 0);
-        if (op) { try { op.setValue(190); } catch (e) { try { op.setValue(75); } catch (e2) { } } }
-        setParam(ds, "1d", 2, 0);     // distance
-        setParam(ds, "1d", 3, 70);    // softness
+        if (!opts.noShadow) {
+            var g = opts.glow === undefined ? 1 : opts.glow;
+            var ds = L.property("ADBE Effect Parade").addProperty("ADBE Drop Shadow");
+            setParam(ds, "color", 0, rgba(c.accent));
+            var op = nthParam(ds, "1d", 0);
+            if (op) { try { op.setValue(190 * g); } catch (e) { try { op.setValue(75 * g); } catch (e2) { } } }
+            setParam(ds, "1d", 2, 0);     // distance
+            setParam(ds, "1d", 3, 70);    // softness
+        }
         if (!opts.plain) {
             tr(L, "ADBE Scale").expression = (opts.stepped ? STEP : "") + EXP_PULSE_SCALE;
             tr(L, "ADBE Position").expression = opts.stepped ? EXP_STEP_JITTER : EXP_SHAKE;
@@ -424,6 +465,72 @@
         return pcmp;
     }
 
+    // ------------------------------------------------------- profile shot
+    // gradient in the character's colours, light, sliding band, huge outlined name, headwind streaks,
+    // a motion echo and the character large (cut at the thighs) sliding in against the wind.
+    function profileX(s) { return s.card ? D.frame.flat.xcard : W / 2 + s.dir * D.frame.flat.x; }
+    function profileShot(s) {
+        var F = D.frame.flat, c = s.chars[0], ch = D.chars[c], acc = ch.accent;
+        var t0 = s.t0, t1 = s.t1, xc = profileX(s);
+        var bgL = solid([0, 0, 0], "PROFILE_BG_" + ch.label, t0, t1);
+        var rp = bgL.property("ADBE Effect Parade").addProperty("ADBE Ramp");
+        setParam(rp, "2d", 0, [0, 0]);
+        setParam(rp, "color", 0, rgba(s.pal[0]));
+        setParam(rp, "2d", 1, [W, H]);
+        setParam(rp, "color", 1, rgba(s.pal[1]));
+
+        var lt = shapeLayer(comp, "PROFILE_Light");
+        lt.inPoint = t0; lt.outPoint = t1;
+        var lg = shapeGroup(lt);
+        lg.addProperty("ADBE Vector Shape - Ellipse").property("ADBE Vector Ellipse Size").setValue([900, 820]);
+        addFill(lg, acc);
+        blur(lt, 230);
+        lt.blendingMode = BlendingMode.SCREEN;
+        tr(lt, "ADBE Position").setValue([xc, 430]);
+        tr(lt, "ADBE Opacity").setValue(38);
+
+        var bd = shapeLayer(comp, "PROFILE_Band");
+        bd.inPoint = t0; bd.outPoint = t1;
+        var hw = F.band / 2, sl = 260;
+        var bg1 = shapeGroup(bd);
+        shapePath(bg1, [[-hw + sl, -H / 2], [hw + sl, -H / 2], [hw - sl, H / 2], [-hw - sl, H / 2]], true);
+        addFill(bg1, acc).property("ADBE Vector Fill Opacity").setValue(16);
+        var bg2 = shapeGroup(bd);
+        shapePath(bg2, [[-hw + sl, -H / 2], [-hw - sl, H / 2]], false);
+        addStroke(bg2, acc, 5).property("ADBE Vector Stroke Opacity").setValue(55);
+        keys(tr(bd, "ADBE Position"), [t0, t0 + 0.45, t1], [[xc + 900, H / 2], [xc + 10, H / 2], [xc - 30, H / 2]], 70);
+
+        var big = textLayer(comp, ch.label, F.bigName, acc, 0, ParagraphJustification.CENTER_JUSTIFY, 3);
+        big.name = "PROFILE_BigName_" + ch.label;
+        big.inPoint = t0; big.outPoint = t1;
+        tr(big, "ADBE Opacity").setValue(30);
+        tr(big, "ADBE Position").expression = "[" + (W / 2 + 260) + "-(time-" + t0 + ")*70, " + (650 + F.bigName * 0.36) + "];";
+
+        windLayer(t0, t1, 75, false);
+
+        var bw = foot[c].width, bh = foot[c].height, bsc = F.height / bh * 100;
+        var pk = [t0, t0 + 0.55, t1], pv = [[xc + F.slide, F.top], [xc + 25, F.top], [xc - 25, F.top]];
+        var SWAY = "value+0.6*Math.sin(time*2*Math.PI/" + (2 * D.bar) + ");";
+        var echo = charLayer(c, t0, t1, { noShadow: true });
+        echo.name = "ECHO_" + ch.label;
+        silhouette(echo, acc, false);
+        tr(echo, "ADBE Anchor Point").setValue([bw / 2, 0]);
+        var ev = [];
+        for (var q = 0; q < pv.length; q++) { ev.push([pv[q][0] + F.echo, pv[q][1]]); }
+        keys(tr(echo, "ADBE Position"), [t0 + 0.1, t0 + 0.65, t1 + 0.1], ev, 80);
+        keys(tr(echo, "ADBE Scale"), [t0, t1], [[bsc, bsc], [bsc * F.push, bsc * F.push]], 40);
+        tr(echo, "ADBE Rotate Z").expression = SWAY;
+        tr(echo, "ADBE Opacity").setValue(35);
+
+        var L = charLayer(c, t0, t1, { glow: 0.5 });
+        tr(L, "ADBE Anchor Point").setValue([bw / 2, 0]);
+        keys(tr(L, "ADBE Position"), pk, pv, 80);
+        keys(tr(L, "ADBE Scale"), [t0, t1], [[bsc, bsc], [bsc * F.push, bsc * F.push]], 40);
+        tr(L, "ADBE Rotate Z").expression = SWAY;
+
+        windLayer(t0, t1, 30, true);
+    }
+
     var SILCOL = { dark: [0.1, 0.08, 0.25], glitter: [0.48, 0.36, 1] };
     var RED = [1, 0.19, 0.28];
 
@@ -492,20 +599,16 @@
                 tr(fr, "ADBE Position").setValue(icons[i]);
             }
         } else if (s.type === "flat") {
-            F = D.frame.flat; c = s.chars[0];
-            solid(s.flat, "FLAT_" + D.chars[c].label, t0, t1);
-            L = charLayer(c, t0, t1, { stepped: true }); w = foot[c].width; h = foot[c].height;
-            sc = F.height / h * 100;
-            tr(L, "ADBE Anchor Point").setValue([w / 2, h / 2]);
-            keys(tr(L, "ADBE Position"), [t0, t0 + 0.5, t1], [[W / 2 + dir * F.slide, F.y], [W / 2 + dir * 40, F.y], [W / 2 - dir * 40, F.y]], 60);
-            keys(tr(L, "ADBE Scale"), [t0, t1], [[sc, sc], [sc * F.push, sc * F.push]], 40);
+            profileShot(s);
         } else if (s.type === "face") {
             F = D.frame.face; c = s.chars[0];
+            if (s.wind) { windLayer(t0, t1, 45, false); }
             L = charLayer(c, t0, t1, { stepped: true, face: true });
             sc = F.faceW / facePx(c) * 100;
             place(L, faceAnchor(c), t0, t1, [W / 2 + dir * F.offx, F.y0], [W / 2 + dir * (F.offx - 40), F.y1], sc, sc * F.push);
             keys(tr(L, "ADBE Rotate Z"), [t0, t1], [dir * F.tilt, dir * (F.tilt - 3)], 40);
             fadeIn(L, t0, 2 * FR);
+            if (s.wind) { windLayer(t0, t1, 30, true); }
         } else if (s.type === "duo") {
             F = D.frame.duo;
             for (i = 0; i < 2; i++) {
@@ -621,23 +724,54 @@
     keys(tr(fl, "ADBE Opacity"), ft, fv, 0);
 
     // ---------------------------------------------------------- name cards
+    // left side of the first profile shot of each member: header + rule, name (letters on 16ths),
+    // role, big outlined number. Everything slides out to the left at the end.
+    function cardKeys(L, t0, a1, pos, from, mx) {
+        keys(tr(L, "ADBE Position"), [t0, t0 + 0.5, a1 - 0.3, a1],
+             [[pos[0] + from[0], pos[1] + from[1]], pos, pos, [pos[0] - 70, pos[1]]], 80);
+        keys(tr(L, "ADBE Opacity"), [t0, t0 + 0.3, a1 - 0.3, a1], [0, mx, mx, 0], 0);
+    }
+    function revealLetters(L, t0, n) {
+        try {
+            var tp = L.property("ADBE Text Properties");
+            var an = tp.property("ADBE Text Animators").addProperty("ADBE Text Animator");
+            var idx = an.propertyIndex;
+            tp.property("ADBE Text Animators").property(idx).property("ADBE Text Animator Properties").addProperty("ADBE Text Opacity");
+            tp.property("ADBE Text Animators").property(idx).property("ADBE Text Animator Properties").addProperty("ADBE Text Position 3D");
+            tp.property("ADBE Text Animators").property(idx).property("ADBE Text Selectors").addProperty("ADBE Text Selector");
+            an = tp.property("ADBE Text Animators").property(idx);
+            an.property("ADBE Text Animator Properties").property("ADBE Text Opacity").setValue(0);
+            an.property("ADBE Text Animator Properties").property("ADBE Text Position 3D").setValue([0, 80, 0]);
+            var st = an.property("ADBE Text Selectors").property(1).property("ADBE Text Percent Start");
+            st.setValuesAtTimes([t0, t0 + 0.12 * n], [0, 100]);
+        } catch (eA) { }
+    }
     for (sh = 0; sh < D.shots.length; sh++) {
         var cs = D.shots[sh];
         if (!cs.card) { continue; }
-        var ch = D.chars[cs.chars[0]];
-        var a0 = cs.t0 + 0.35, a1 = cs.t1 - 0.35;
-        var parts = [
-            [textLayer(comp, ch.no, 150, ch.accent, 0, ParagraphJustification.LEFT_JUSTIFY), [150, 820]],
-            [textLayer(comp, ch.label, 64, [1, 1, 1], 320, ParagraphJustification.LEFT_JUSTIFY), [158, 890]],
-            [textLayer(comp, ch.sub, 28, [1, 1, 1], 200, ParagraphJustification.LEFT_JUSTIFY), [162, 935]]
-        ];
-        for (var pj = 0; pj < parts.length; pj++) {
-            var tl = parts[pj][0], pos = parts[pj][1], dly = pj * 0.1;
-            tl.name = "CARD_" + ch.label + "_" + pj;
-            tl.inPoint = cs.t0; tl.outPoint = cs.t1;
-            keys(tr(tl, "ADBE Position"), [a0 + dly, a0 + dly + 0.6], [[pos[0] - 90, pos[1]], pos], 80);
-            keys(tr(tl, "ADBE Opacity"), [a0 + dly, a0 + dly + 0.4, a1 - 0.4, a1], [0, pj === 0 ? 85 : 100, pj === 0 ? 85 : 100, 0], 0);
-        }
+        var ch = D.chars[cs.chars[0]], CF = D.frame.flat;
+        var a0 = cs.t0 + 0.3, a1 = cs.t1 - 0.3;
+        var hd = textLayer(comp, "MEMBER  " + ch.no + " / 05", 30, ch.accent, 400, ParagraphJustification.LEFT_JUSTIFY);
+        hd.name = "CARD_" + ch.label + "_header";
+        cardKeys(hd, a0, a1, [150, CF.header], [-60, 0], 100);
+        var rl2 = shapeLayer(comp, "CARD_" + ch.label + "_rule");
+        shapePath(shapeGroup(rl2), [[0, 0], [560, 0]], false);
+        addStroke(rl2.property("ADBE Root Vectors Group").property(1).property("ADBE Vectors Group"), ch.accent, 3);
+        tr(rl2, "ADBE Anchor Point").setValue([0, 0]);
+        keys(tr(rl2, "ADBE Scale"), [a0 + 0.1, a0 + 0.6], [[0, 100], [100, 100]], 80);
+        cardKeys(rl2, a0 + 0.1, a1, [150, CF.header + 27.5], [0, 0], 100);
+        var nm = textLayer(comp, ch.label, CF.nameSize, [1, 1, 1], 60, ParagraphJustification.LEFT_JUSTIFY);
+        nm.name = "CARD_" + ch.label + "_name";
+        cardKeys(nm, a0 - 0.05, a1, [140, CF.name], [0, 0], 100);
+        revealLetters(nm, a0 + 0.25, ch.label.length);
+        var sb = textLayer(comp, ch.sub.toUpperCase(), 32, [1, 1, 1], 250, ParagraphJustification.LEFT_JUSTIFY);
+        sb.name = "CARD_" + ch.label + "_role";
+        cardKeys(sb, a0 + 0.8, a1, [150, CF.sub], [-40, 0], 85);
+        var no = textLayer(comp, ch.no, CF.noSize, ch.accent, 0, ParagraphJustification.LEFT_JUSTIFY, 3);
+        no.name = "CARD_" + ch.label + "_number";
+        cardKeys(no, a0 + 0.4, a1, [120, CF.no - CF.noSize * 0.06], [0, 80], 60);
+        var cards = [hd, rl2, nm, sb, no];
+        for (var cj = 0; cj < cards.length; cj++) { cards[cj].inPoint = cs.t0; cards[cj].outPoint = cs.t1; }
     }
 
     // --------------------------------------------------------------- title

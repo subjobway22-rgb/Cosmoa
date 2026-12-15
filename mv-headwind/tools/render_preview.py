@@ -6,6 +6,7 @@ It is a preview, not the final render: AE's glow, blur and type look better.
 
 usage:
   python3 render_preview.py out.mp4                 # whole song, 960x540
+  PREVIEW_SCALE=0.6667 python3 render_preview.py out.mp4   # 1280x720
   python3 render_preview.py out.mp4 --from 40 --to 60
   python3 render_preview.py sheet.png --stills 5 20 45 ...
 """
@@ -17,7 +18,7 @@ from timeline import build
 D = build()
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, '..', 'assets')
-K = 0.5                                   # preview scale (1920x1080 -> 960x540)
+K = float(os.environ.get('PREVIEW_SCALE', '0.5'))   # preview scale (0.5: 1920x1080 -> 960x540)
 PW, PH = int(D['width'] * K), int(D['height'] * K)
 FPS = D['fps']
 W, H = D['width'], D['height']
@@ -61,7 +62,8 @@ def silhouette(ci, mode):
     key = (ci, mode)
     if key not in SIL:
         im = SPR[ci]
-        s = Image.new('RGBA', im.size, SILCOL[mode] + (0,))
+        col = SILCOL[mode] if mode in SILCOL else tuple(int(v * 255) for v in D['chars'][ci]['accent'])
+        s = Image.new('RGBA', im.size, col + (0,))
         s.putalpha(im.getchannel('A'))
         SIL[key] = s
     return SIL[key]
@@ -167,12 +169,32 @@ def particles(frame, t, gain, scale=1.0, blur_r=1.0):
         frame[y0c:y1c, x0c:x1c] += a[..., None] * P_col[i]
 
 
+MIP = {}
+
+
+def mip(img, level):
+    """img reduced by 2**level with a proper filter (bilinear affine alone aliases when shrinking)."""
+    if level <= 0:
+        return img
+    key = (id(img), level)
+    if key not in MIP:
+        f = 2 ** level
+        MIP[key] = (img, img.resize((max(1, round(img.width / f)), max(1, round(img.height / f))), Image.LANCZOS))
+    return MIP[key][1]
+
+
 def paste(frame, img, anchor, pos, scale, opacity, rot=0.0, poly=None, tint=None, glitter=None):
     """Composite an RGBA PIL image placed like an AE layer (anchor/pos/scale%/rotation in degrees).
     poly: screen-space polygon (comp px) used as a mask."""
     if opacity <= 0.001:
         return
     s = scale / 100.0
+    level = int(math.floor(math.log2(1.0 / (s * K)) + 0.3)) if s * K < 0.8 else 0
+    if level > 0:
+        f = 2 ** level
+        img = mip(img, level)
+        anchor = (anchor[0] / f, anchor[1] / f)
+        s *= f
     th = math.radians(rot)
     co, si = math.cos(th), math.sin(th)
     a, b = co / (K * s), si / (K * s)
@@ -250,8 +272,16 @@ def char_layers(s, t):
     elif typ == 'flat':
         F = FRM['flat']; ci = s['chars'][0]; w, h = SPR[ci].size
         sc = F['height'] / h * 100
-        pos = kf([t0, t0 + 0.5, t1], [[W / 2 + d * F['slide'], F['y']], [W / 2 + d * 40, F['y']], [W / 2 - d * 40, F['y']]], t)
-        out.append(dict(ci=ci, anchor=(w / 2, h / 2), pos=pos, scale=kf([t0, t1], [sc, sc * F['push']], t), opacity=1.0))
+        xc = profile_x(s)
+        scl = kf([t0, t1], [sc, sc * F['push']], t)
+        sway = 0.6 * math.sin(2 * math.pi * t / (2 * D['bar']))
+
+        def ppos(tt):
+            return kf([t0, t0 + 0.55, t1], [[xc + F['slide'], F['top']], [xc + 25, F['top']], [xc - 25, F['top']]], tt)
+        ep = ppos(t - 0.1)
+        out.append(dict(ci=ci, anchor=(w / 2, 0), pos=(ep[0] + F['echo'], ep[1]), scale=scl, rot=sway,
+                        opacity=0.35, sil='echo', noglow=True))
+        out.append(dict(ci=ci, anchor=(w / 2, 0), pos=ppos(t), scale=scl, rot=sway, opacity=1.0, glow=0.5))
     elif typ == 'face':
         F = FRM['face']; ci = s['chars'][0]
         sc = F['faceW'] / face_px(ci) * 100
@@ -318,7 +348,8 @@ def char_layers(s, t):
             yield dict(gkw, img=FGLOW[ci])
             yield dict(kw, img=FACE[ci])
             continue
-        yield dict(gkw, img=GLOW[ci])
+        if not o.get('noglow'):
+            yield dict(gkw, img=GLOW[ci], opacity=kw['opacity'] * o.get('glow', 1.0))
         if o.get('sil'):
             yield dict(kw, img=silhouette(ci, o['sil']), glitter=(t if o['sil'] == 'glitter' else None))
         else:
@@ -326,6 +357,138 @@ def char_layers(s, t):
 
 
 SILCOL['glitter'] = (122, 92, 255)
+
+
+# ------------------------------------------------------------ profile shots
+def profile_x(s):
+    F = D['frame']['flat']
+    return F['xcard'] if s['card'] else W / 2 + s['dir'] * F['x']
+
+
+DIAG = np.clip((XX / (PW - 1)) * 0.65 + (YY / (PH - 1)) * 0.35, 0, 1)[..., None]
+
+# headwind streaks: the same list (timeline.wind_streaks) drives the FX_Wind precomp in AE
+WY, WL, WT, WS, WP, WO = (np.array(v) for v in zip(*D['wind']))
+NWIND = len(WY)
+
+
+def wind(fr, t, gain):
+    """Add white streaks flying right -> left (ADD blend), like the FX_Wind precomp."""
+    ov = Image.new('L', (PW, PH), 0)
+    dr = ImageDraw.Draw(ov)
+    for i in range(NWIND):
+        span = W + WL[i] + 400
+        x = W + 200 - ((t * WS[i] + WP[i]) % span)
+        y = WY[i]
+        th = WT[i] * K
+        dr.rounded_rectangle((x * K, y * K - th / 2, (x + WL[i]) * K, y * K + th / 2), radius=th / 2,
+                             fill=int(255 * WO[i]))
+    a = np.asarray(ov.filter(ImageFilter.GaussianBlur(0.6)), dtype=np.float32)[..., None] / 255.0
+    fr += a * gain
+    return fr
+
+
+def outline_text(text, size, color, alpha, width):
+    """Stroke-only text on its own RGBA layer (so the transparent fill cannot erase what is below)."""
+    f = font(size * K)
+    d0 = ImageDraw.Draw(Image.new('L', (1, 1)))
+    l, tp, r, b = d0.textbbox((0, 0), text, font=f, stroke_width=max(1, int(width * K)))
+    im = Image.new('RGBA', (r - l + 4, b - tp + 4), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((2 - l, 2 - tp), text, font=f, fill=(0, 0, 0, 0), stroke_width=max(1, int(width * K)),
+                           stroke_fill=tuple(int(c * 255) for c in color) + (int(255 * alpha),))
+    return im
+
+
+def over(fr, layer, xy):
+    """Alpha-composite a PIL RGBA layer onto the float frame at pixel offset xy."""
+    x, y = int(xy[0]), int(xy[1])
+    arr = np.asarray(layer, dtype=np.float32) / 255.0
+    x0, y0 = max(0, x), max(0, y)
+    x1, y1 = min(PW, x + layer.width), min(PH, y + layer.height)
+    if x1 <= x0 or y1 <= y0:
+        return fr
+    a = arr[y0 - y:y1 - y, x0 - x:x1 - x]
+    fr[y0:y1, x0:x1] = fr[y0:y1, x0:x1] * (1 - a[..., 3:]) + a[..., :3] * a[..., 3:]
+    return fr
+
+
+BIGNAME = {}
+
+
+def profile_bg(s, t):
+    F = D['frame']['flat']
+    ci = s['chars'][0]
+    ch = D['chars'][ci]
+    acc = np.array(ch['accent'], np.float32)
+    dark, mid = np.array(s['pal'][0], np.float32), np.array(s['pal'][1], np.float32)
+    fr = dark * (1 - DIAG) + mid * DIAG
+    t0, t1 = s['t0'], s['t1']
+    xc = profile_x(s)
+    # soft light behind the character
+    g = np.exp(-(((XX - xc * K) / (520 * K)) ** 2 + ((YY - 430 * K) / (470 * K)) ** 2))[..., None]
+    fr = 1 - (1 - fr) * (1 - g * acc * 0.38)
+    # slanted band sliding in behind the character
+    bx = kf([t0, t0 + 0.45, t1], [xc + 900, xc + 10, xc - 30], t)
+    hw, sl = F['band'] / 2, 260
+    m = Image.new('L', (PW, PH), 0)
+    ImageDraw.Draw(m).polygon([((bx - hw + sl) * K, 0), ((bx + hw + sl) * K, 0), ((bx + hw - sl) * K, PH), ((bx - hw - sl) * K, PH)], fill=255)
+    a = np.asarray(m, dtype=np.float32)[..., None] / 255.0 * 0.16
+    fr = fr * (1 - a) + acc * a
+    e = Image.new('L', (PW, PH), 0)
+    ImageDraw.Draw(e).line([((bx - hw + sl) * K, 0), ((bx - hw - sl) * K, PH)], fill=255, width=max(1, int(5 * K)))
+    fr += np.asarray(e, dtype=np.float32)[..., None] / 255.0 * acc * 0.55
+    # huge outlined name drifting against the wind
+    if ci not in BIGNAME:
+        BIGNAME[ci] = outline_text(ch['label'], F['bigName'], ch['accent'], 0.30, 3)
+    bn = BIGNAME[ci]
+    x = (W / 2 + 260 - (t - t0) * 70) * K - bn.width / 2
+    fr = over(fr, bn, (x, 650 * K - bn.height / 2))
+    return wind(fr, t, 0.75)
+
+
+def letters(ov, text, pos, size, color, alpha, tracking, prog, rise):
+    """Left-aligned text whose letters pop in one by one (prog 0..1 over the word), rising by `rise` px."""
+    if alpha <= 0.01:
+        return
+    d = ImageDraw.Draw(ov)
+    f = font(size * K)
+    sp = size * K * tracking / 1000.0
+    x, y = pos[0] * K, pos[1] * K
+    n = len(text)
+    for i, chh in enumerate(text):
+        a = min(1.0, max(0.0, prog * n - i))
+        if a > 0:
+            col = tuple(int(c * 255) for c in color) + (int(255 * alpha * a),)
+            d.text((x, y + rise * (1 - a) * K), chh, font=f, fill=col, anchor='ls')
+        x += d.textlength(chh, font=f) + sp
+
+
+def card_layer(s, t):
+    """Name card of a profile shot: header, rule, name (letters on 16ths), role, outlined number."""
+    F = D['frame']['flat']
+    ch = D['chars'][s['chars'][0]]
+    acc = ch['accent']
+    t0, t1 = s['t0'], s['t1']
+    a0, a1 = t0 + 0.3, t1 - 0.3
+    ov = Image.new('RGBA', (PW, PH), (0, 0, 0, 0))
+    ex = kf([a1 - 0.3, a1], [0, -70], t)
+
+    def fade(start, mx=1.0):
+        return kf([start, start + 0.3, a1 - 0.3, a1], [0, mx, mx, 0], t, False)
+    hx = kf([a0, a0 + 0.5], [90, 150], t) + ex
+    draw_text(ov, 'MEMBER  ' + ch['no'] + ' / 05', (hx, F['header']), 30, acc, fade(a0), 400)
+    lw = kf([a0 + 0.1, a0 + 0.6], [0, 560], t)
+    if lw > 1:
+        ImageDraw.Draw(ov).rectangle(((150 + ex) * K, (F['header'] + 26) * K, (150 + ex + lw) * K, (F['header'] + 29) * K),
+                                     fill=tuple(int(c * 255) for c in acc) + (int(255 * fade(a0 + 0.1)),))
+    n0 = a0 + 0.25
+    letters(ov, ch['label'], (140 + ex, F['name']), F['nameSize'], (1, 1, 1), fade(n0 - 0.3), 60,
+            kf([n0, n0 + 0.12 * len(ch['label'])], [0, 1], t, False), 80)
+    draw_text(ov, ch['sub'].upper(), (150 + ex, F['sub']), 32, (1, 1, 1), fade(a0 + 0.8, 0.85), 250)
+    num = outline_text(ch['no'], F['noSize'], acc, 0.6 * fade(a0 + 0.4), 3)
+    ny = kf([a0 + 0.4, a0 + 0.9], [80, 0], t)
+    ov.alpha_composite(num, (int((120 + ex) * K), int((F['no'] + ny) * K - num.height)))
+    return ov
 
 
 # ---------------------------------------------------------- pattern / hud
@@ -506,18 +669,8 @@ def overlays(t):
     used = False
     for s in D['shots']:
         if s['card'] and s['t0'] <= t < s['t1']:
-            ch = D['chars'][s['chars'][0]]
-            a0, a1 = s['t0'] + 0.35, s['t1'] - 0.35
-            for pj, (txt, size, col, trk, pos) in enumerate([
-                    (ch['no'], 150, ch['accent'], 0, (150, 820)),
-                    (ch['label'], 64, (1, 1, 1), 320, (158, 890)),
-                    (ch['sub'], 28, (1, 1, 1), 200, (162, 935))]):
-                dl = pj * 0.1
-                x = kf([a0 + dl, a0 + dl + 0.6], [pos[0] - 90, pos[0]], t)
-                mx = 0.85 if pj == 0 else 1.0
-                al = kf([a0 + dl, a0 + dl + 0.4, a1 - 0.4, a1], [0, mx, mx, 0], t, False)
-                draw_text(ov, txt, (x, pos[1]), size, col, al, trk)
-                used = True
+            ov.alpha_composite(card_layer(s, t))
+            used = True
     t0, t1 = D['sections'][-1]['t0'] + 3.0, D['duration'] - 0.3
     if t0 <= t < t1:
         al = kf([t0, t0 + 1.2, t1 - 1.0, t1], [0, 1, 1, 0], t, False)
@@ -557,8 +710,10 @@ def render(t):
     # shot content
     typ = s['type']
     if typ == 'flat':
-        fr[:] = np.array(s['flat'], np.float32)
-    elif typ == 'pattern':
+        fr = profile_bg(s, t)
+    elif s.get('wind'):
+        fr = wind(fr, t, 0.45)
+    if typ == 'pattern':
         fr = pattern_frame(s['chars'][0], s['flat'], t, s['dir'])
     elif typ == 'hud':
         fr = hud_frame(s, t)
@@ -578,6 +733,8 @@ def render(t):
     if s['tint']:
         fr = duotone(np.clip(fr, 0, 1), s['tint'])
         fr[::3] *= 0.78   # scanlines
+    if s.get('wind'):
+        fr = wind(fr, t + 19, 0.3)
     particles(fr, t + 37, (15 + 55 * I) / 100, scale=1.7, blur_r=1.8)
     f = flash_at(t)
     if f:
@@ -623,7 +780,7 @@ def main():
     song = os.path.join(ASSETS, 'song.mp3')
     cmd = ['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{PW}x{PH}', '-r', str(FPS),
            '-i', '-', '-ss', str(a.t0), '-t', str(a.t1 - a.t0), '-i', song,
-           '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22',
+           '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-tune', 'animation',
            '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', a.out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     n0, n1 = int(a.t0 * FPS), int(a.t1 * FPS)
