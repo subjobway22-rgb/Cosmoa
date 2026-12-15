@@ -137,6 +137,137 @@
         return l;
     }
 
+    // ------------------------------------------------------------- lyrics: helpers
+    // Bold Mincho for the lyrics. The first installed one is used; install Noto Serif JP (free) for the intended look.
+    var JP_FONTS = ["NotoSerifJP-Bold", "NotoSerifCJKjp-Bold", "SourceHanSerif-Bold", "SourceHanSerifJP-Bold",
+                    "YuMin-Demibold", "HiraMinProN-W6", "KozMinPr6N-Bold", "MS-PMincho", "MS-Mincho"];
+    var jpFont = null;
+    function fontInstalled(name) {
+        try {
+            if (app.fonts && app.fonts.getFontsByPostScriptName) { return app.fonts.getFontsByPostScriptName(name).length > 0; }
+        } catch (e) { }
+        return null;   // unknown (AE before 24.0): check by reading the text document back
+    }
+    function applyJpFont(sp, td) {
+        if (jpFont === null) {
+            jpFont = "";
+            for (var i = 0; i < JP_FONTS.length && !jpFont; i++) {
+                var ok = fontInstalled(JP_FONTS[i]);
+                if (ok === false) { continue; }
+                try {
+                    td.font = JP_FONTS[i];
+                    sp.setValue(td);
+                    if (ok || sp.value.font === JP_FONTS[i]) { jpFont = JP_FONTS[i]; }
+                } catch (e) { }
+            }
+            td = sp.value;
+        }
+        if (jpFont) { try { td.font = jpFont; } catch (e2) { } }
+        return td;
+    }
+    // text layer in the lyric font; lineGap > 0 stacks one character per line (vertical writing)
+    function jpText(str, size, color, tracking, lineGap) {
+        var l = comp.layers.addText(str);
+        var sp = l.property("ADBE Text Properties").property("ADBE Text Document");
+        var td = sp.value;
+        try { td.resetCharStyle(); td.resetParagraphStyle(); } catch (e) { }
+        td.fontSize = size;
+        td.applyFill = true;
+        td.fillColor = [color[0], color[1], color[2]];
+        td.applyStroke = false;
+        td.tracking = tracking || 0;
+        td.justification = ParagraphJustification.CENTER_JUSTIFY;
+        if (lineGap) {
+            try { td.autoLeading = false; td.leading = lineGap; } catch (e3) { }
+        }
+        td = applyJpFont(sp, td);
+        sp.setValue(td);
+        l.quality = LayerQuality.BEST;
+        return l;
+    }
+    function vertical(str) {
+        var out = [];
+        for (var i = 0; i < str.length; i++) {
+            var ch = str.charAt(i);
+            out.push(D.verticalForms[ch] || ch);
+        }
+        return out.join("\r");
+    }
+    // text animator: `props` = list of [matchName, value]; returns the range selector
+    function textAnimator(L, props) {
+        var tp = L.property("ADBE Text Properties");
+        var an = tp.property("ADBE Text Animators").addProperty("ADBE Text Animator");
+        var idx = an.propertyIndex, i;
+        for (i = 0; i < props.length; i++) {
+            tp.property("ADBE Text Animators").property(idx).property("ADBE Text Animator Properties").addProperty(props[i][0]);
+        }
+        tp.property("ADBE Text Animators").property(idx).property("ADBE Text Selectors").addProperty("ADBE Text Selector");
+        an = tp.property("ADBE Text Animators").property(idx);
+        for (i = 0; i < props.length; i++) {
+            an.property("ADBE Text Animator Properties").property(props[i][0]).setValue(props[i][1]);
+        }
+        return an.property("ADBE Text Selectors").property(1);
+    }
+    // characters k0 .. k0+cnt of a line of n: in one by one while sung, out one by one at the end (last piece only)
+    function lyricChars(L, P, k0, cnt, n, rise) {
+        try {
+            var rs = P.t0 - 0.1, rv = Math.min(Math.max((P.sung - P.t0) * 0.7, 0.3), 0.09 * n);
+            var sIn = textAnimator(L, [["ADBE Text Opacity", 0], ["ADBE Text Position 3D", [0, rise, 0]]]);
+            sIn.property("ADBE Text Percent Start").setValuesAtTimes(
+                [rs + rv * k0 / n, rs + rv * (k0 + cnt) / n + 0.18], [0, 100]);
+            if (P.last) {
+                var sOut = textAnimator(L, [["ADBE Text Opacity", 0]]);
+                sOut.property("ADBE Text Percent End").setValue(0);
+                sOut.property("ADBE Text Percent End").setValuesAtTimes(
+                    [P.t1 - 0.35 + 0.3 * k0 / n, P.t1 - 0.35 + 0.3 * (k0 + cnt) / n + 0.12], [0, 100]);
+            }
+        } catch (e) { }
+    }
+    // opacity of a whole piece: the first piece fades in, the last fades out, cuts in between are hard
+    function pieceFade(L, P, aIn, aOut, mx) {
+        var t = [], v = [];
+        if (P.first) { t.push(P.t0 - 0.1, P.t0 - 0.1 + aIn); v.push(0, mx); }
+        if (P.last) { t.push(P.t1 - aOut, P.t1); v.push(mx, 0); }
+        if (t.length) { keys(tr(L, "ADBE Opacity"), t, v, 0); } else { tr(L, "ADBE Opacity").setValue(mx); }
+    }
+    function lyricLook(L, light) {
+        var ds = L.property("ADBE Effect Parade").addProperty("ADBE Drop Shadow");
+        setParam(ds, "color", 0, light ? [0.04, 0, 0.08, 1] : [1, 1, 1, 1]);
+        setParam(ds, "1d", 2, 0);
+        setParam(ds, "1d", 3, 24);
+        if (light) {
+            var gl = L.property("ADBE Effect Parade").addProperty("ADBE Glo2");
+            setParam(gl, "1d", 1, 60);
+            setParam(gl, "1d", 2, 20);
+            setParam(gl, "1d", 3, 0.6);
+        }
+    }
+    function lyricSpan(L, P) { L.inPoint = P.inT; L.outPoint = P.outT; }
+    // huge faint key word behind the characters (filled the frame in the trailer)
+    function lyricGhost(P) {
+        var g = jpText(P.key, P.ghostSize, [1, 1, 1], 0);
+        g.name = "LYRIC_Ghost_" + P.key;
+        lyricSpan(g, P);
+        tr(g, "ADBE Position").setValue([P.ghost[0], P.ghost[1] + P.ghostSize * 0.36]);
+        keys(tr(g, "ADBE Scale"), [P.t0, P.t1], [[108, 108], [100, 100]], 30);
+        pieceFade(g, P, 0.5, 0.4, D.lyric.ghost * 100);
+        return g;
+    }
+    // shot index -> lyric pieces that start in it (their ghost goes under that shot's characters)
+    var ghostsOf = {};
+    (function () {
+        for (var i = 0; i < D.lyrics.length; i++) {
+            var P = D.lyrics[i];
+            if (P.mode === "hit") { continue; }
+            for (var j = 0; j < D.shots.length; j++) {
+                if (D.shots[j].t0 <= P.inT + 0.02 && P.inT + 0.02 < D.shots[j].t1) {
+                    (ghostsOf[j] = ghostsOf[j] || []).push(P);
+                    break;
+                }
+            }
+        }
+    })();
+
     // ------------------------------------------------------------- footage
     var song = imp(ASSETS.fsName + "/song.mp3");
     // full-body image and close-up bust per character (same file is imported once)
@@ -528,6 +659,25 @@
         big.name = "PROFILE_BigName_" + ch.label;
         big.inPoint = t0; big.outPoint = t1;
         tr(big, "ADBE Opacity").setValue(30);
+        // hidden while a lyric is on screen (its ghost key word takes this place)
+        var bt = [], bv = [];
+        for (var bi = 0; bi < D.lyrics.length; bi++) {
+            var BP = D.lyrics[bi];
+            if (BP.mode === "hit" || BP.outT <= t0 || BP.inT >= t1) { continue; }
+            var u0 = Math.max(t0, BP.inT), u1 = Math.min(t1, BP.outT);
+            if (bt.length && u0 <= bt[bt.length - 1] + 0.01) {   // overlapping lines: merge
+                bt[bt.length - 1] = Math.max(bt[bt.length - 1], u1);
+            } else { bt.push(u0, u1); bv.push(0, 30); }
+        }
+        if (bt.length && bt[bt.length - 1] >= t1 - 0.01) { bt.pop(); bv.pop(); }
+        if (bt.length) {
+            if (bt[0] > t0 + 0.01) { bt.unshift(t0); bv.unshift(30); }
+            keys(tr(big, "ADBE Opacity"), bt, bv, 0);
+            var bo = tr(big, "ADBE Opacity");
+            for (bi = 1; bi <= bo.numKeys; bi++) {
+                try { bo.setInterpolationTypeAtKey(bi, KeyframeInterpolationType.HOLD); } catch (eK) { }
+            }
+        }
         tr(big, "ADBE Position").expression = "[" + (W / 2 + 260) + "-(time-" + t0 + ")*70, " + (650 + F.bigName * 0.36) + "];";
 
         windLayer(t0, t1, 75, false);
@@ -598,6 +748,7 @@
     for (var sh = 0; sh < D.shots.length; sh++) {
         var s = D.shots[sh], t0 = s.t0, t1 = s.t1, dir = s.dir;
         var i, c, L, w, h, sc, F;
+        var layersBefore = comp.numLayers;
         if (s.type === "eye") {
             F = D.frame.eye; c = s.chars[0];
             L = charLayer(c, t0, t1, { face: true });
@@ -723,6 +874,15 @@
             formation(s);
         }
         if (s.tint) { tintLayers(s); }
+        // lyric ghosts: above the shot's own background, below its characters
+        var ghosts = ghostsOf[sh] || [], added = comp.numLayers - layersBefore;
+        var bottom = added > 0 ? comp.layer(added) : null;   // new layers go on top, so the shot is layers 1..added
+        for (i = 0; i < ghosts.length; i++) {
+            var gh = lyricGhost(ghosts[i]);
+            if (bottom) {
+                if (/BG|^PATTERN_/.test(bottom.name)) { gh.moveBefore(bottom); } else { gh.moveAfter(bottom); }
+            }
+        }
     }
 
     // front particles: same precomp, bigger, blurred, time offset
@@ -821,6 +981,83 @@
         keys(tr(sub, "ADBE Opacity"), [t0 + 0.6, t0 + 1.8, t1 - 1.0, t1], [0, 100, 100, 0], 0);
     }
     title(D.sections[D.sections.length - 1].t0 + 3.0, DUR - 0.3);
+
+    // -------------------------------------------------------------- lyrics
+    // Motion typography after the 『はじめての』 trailer: vertical Mincho columns on manuscript-paper cells beside
+    // close-ups, horizontal lines over a dark band elsewhere, and 逆風 slammed huge on the chorus hits.
+    // Every line is split at the shot cuts (D.lyrics pieces) so it moves to the new shot's layout.
+    var LY = D.lyric;
+    for (var li = 0; li < D.lyrics.length; li++) {
+        var P = D.lyrics[li], light = P.color[0] > 0.5, n, k0, j, q, part, T;
+        if (P.mode === "v") {
+            n = 0;
+            for (j = 0; j < P.parts.length; j++) { n += P.parts[j].length; }
+            var cell = P.size * 1.08;
+            var grid = shapeLayer(comp, "LYRIC_Grid_" + li);
+            lyricSpan(grid, P);
+            for (j = 0; j < P.parts.length; j++) {
+                part = P.parts[j];
+                var gx = P.x - j * P.size * LY.vGap;
+                for (q = 0; q < part.length; q++) {
+                    var gc = shapeGroup(grid);
+                    var rc = gc.addProperty("ADBE Vector Shape - Rect");
+                    rc.property("ADBE Vector Rect Size").setValue([cell, cell]);
+                    rc.property("ADBE Vector Rect Position").setValue([gx, P.y + (q + 0.5) * cell]);
+                    addStroke(gc, P.color, 1);
+                }
+            }
+            tr(grid, "ADBE Anchor Point").setValue([0, 0]);
+            tr(grid, "ADBE Position").setValue([0, 0]);
+            pieceFade(grid, P, 0.4, 0.3, 22);
+            k0 = 0;
+            for (j = 0; j < P.parts.length; j++) {
+                part = P.parts[j];
+                T = jpText(vertical(part), P.size, P.color, 0, cell);
+                T.name = "LYRIC_" + li + "_" + part;
+                lyricSpan(T, P);
+                tr(T, "ADBE Position").setValue([P.x - j * P.size * LY.vGap, P.y + cell * 0.5 + P.size * 0.36]);
+                lyricChars(T, P, k0, part.length, n, 22);
+                lyricLook(T, light);
+                k0 += part.length;
+            }
+        } else if (P.mode === "h") {
+            if (light) {
+                var band = solid([0, 0, 0], "LYRIC_Band_" + li, P.inT, P.outT);
+                var bm = maskPoly(band, [[-200, 860], [W + 200, 860], [W + 200, H + 200], [-200, H + 200]]);
+                try { bm.property("ADBE Mask Feather").setValue([0, 120]); } catch (eB) { }
+                pieceFade(band, P, 0.3, 0.2, 45);
+            }
+            n = P.text.length;
+            T = jpText(P.text, P.size, P.color, 0);
+            T.name = "LYRIC_" + li + "_" + P.text;
+            lyricSpan(T, P);
+            tr(T, "ADBE Position").setValue([P.x, P.y]);
+            lyricChars(T, P, 0, n, n, 18);
+            lyricLook(T, light);
+        } else {   // hit: key word huge, one character after another, the rest spaced out below
+            var big = P.key, sub = P.text.substring(P.key.length);
+            T = jpText(big, LY.hitBig, [1, 1, 1], 0);
+            T.name = "LYRIC_Hit_" + big;
+            lyricSpan(T, P);
+            tr(T, "ADBE Position").setValue([W / 2, 470 + LY.hitBig * 0.36]);
+            try {
+                var hs = textAnimator(T, [["ADBE Text Opacity", 0], ["ADBE Text Scale 3D", [135, 135, 100]]]);
+                hs.property("ADBE Text Percent Start").setValuesAtTimes([P.t0 - 0.05, P.t0 - 0.05 + 0.12 * big.length + 0.1], [0, 100]);
+            } catch (eH) { }
+            keys(tr(T, "ADBE Opacity"), [P.t1 - 0.3, P.t1], [100, 0], 0);
+            lyricLook(T, true);
+            var S = jpText(sub, LY.hitSub, [1, 1, 1], 350);
+            S.name = "LYRIC_Hit_" + sub;
+            lyricSpan(S, P);
+            tr(S, "ADBE Position").setValue([W / 2, 860]);
+            try {
+                var ss = textAnimator(S, [["ADBE Text Opacity", 0]]);
+                ss.property("ADBE Text Percent Start").setValuesAtTimes([P.t0 + 0.2, P.t0 + 0.2 + 0.05 * sub.length + 0.12], [0, 100]);
+            } catch (eS) { }
+            keys(tr(S, "ADBE Opacity"), [P.t1 - 0.3, P.t1], [100, 0], 0);
+            lyricLook(S, true);
+        }
+    }
 
     // ---------------------------------------------------------- lens flares
     // AE's built-in Lens Flare (50-300mm zoom) on black, added on top. One pass per entry of D.flares:

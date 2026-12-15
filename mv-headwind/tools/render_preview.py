@@ -32,6 +32,19 @@ def font(size, bold=True):
     return ImageFont.load_default()
 
 
+JPFONT = {}
+JP_PATHS = ['/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc']
+
+
+def font_jp(size):
+    """Bold Mincho (Noto Serif CJK JP) for the lyrics."""
+    sz = max(6, int(size))
+    if sz not in JPFONT:
+        p = next((q for q in JP_PATHS if os.path.exists(q)), None)
+        JPFONT[sz] = ImageFont.truetype(p, sz, index=0) if p else font(sz / K)
+    return JPFONT[sz]
+
+
 # ------------------------------------------------------------------ sprites
 SPR, GLOW, FACE, FGLOW, SIL = [], [], [], [], {}
 
@@ -530,7 +543,8 @@ def profile_bg(s, t):
         BIGNAME[ci] = outline_text(ch['label'], F['bigName'], ch['accent'], 0.30, 3)
     bn = BIGNAME[ci]
     x = (W / 2 + 260 - (t - t0) * 70) * K - bn.width / 2
-    fr = over(fr, bn, (x, 650 * K - bn.height / 2))
+    if not any(L['mode'] != 'hit' for L in lyric_at(t)):
+        fr = over(fr, bn, (x, 650 * K - bn.height / 2))
     fr = wind(fr, t, 0.75)
     return profile_panel(fr, s, t)
 
@@ -550,6 +564,132 @@ def letters(ov, text, pos, size, color, alpha, tracking, prog, rise):
             col = tuple(int(c * 255) for c in color) + (int(255 * alpha * a),)
             d.text((x, y + rise * (1 - a) * K), chh, font=f, fill=col, anchor='ls')
         x += d.textlength(chh, font=f) + sp
+
+
+# ------------------------------------------------------------------ lyrics
+LY = D['lyric']
+VF = D['verticalForms']
+
+
+def char_alpha(L, k, n, t):
+    """Visibility of character k of n: in one by one while sung, out one by one at the end."""
+    rs = L['t0'] - 0.1
+    rv = min(max((L['sung'] - L['t0']) * 0.7, 0.3), 0.09 * n)
+    ti = rs + rv * k / max(1, n)
+    a = kf([ti, ti + 0.18], [0, 1], t, False)
+    to = L['t1'] - 0.35 + 0.3 * k / max(1, n)
+    return a * kf([to, to + 0.12], [1, 0], t, False)
+
+
+def lyric_at(t):
+    return [L for L in D['lyrics'] if L['inT'] <= t < L['outT']]
+
+
+def piece_fade(L, t, a_in, a_out):
+    """Fade of a whole piece: only the first piece fades in, only the last one fades out (cuts are hard)."""
+    v = kf([L['t0'] - 0.1, L['t0'] - 0.1 + a_in], [0, 1], t, False) if L['first'] else 1.0
+    return v * (kf([L['t1'] - a_out, L['t1']], [1, 0], t, False) if L['last'] else 1.0)
+
+
+def ghost_layer(fr, t):
+    """Huge key word of the current line, faint, behind the characters (fills the frame)."""
+    for L in lyric_at(t):
+        if L['mode'] == 'hit':
+            continue
+        al = piece_fade(L, t, 0.5, 0.4) * LY['ghost']
+        if al <= 0.003:
+            continue
+        sc = kf([L['t0'], L['t1']], [1.08, 1.0], t)
+        f = font_jp(L['ghostSize'] * sc * K)
+        ov = Image.new('L', (PW, PH), 0)
+        ImageDraw.Draw(ov).text((L['ghost'][0] * K, L['ghost'][1] * K), L['key'], font=f, fill=255, anchor='mm')
+        a = np.asarray(ov, dtype=np.float32)[..., None] / 255.0 * al
+        fr = fr * (1 - a) + a
+    return fr
+
+
+def lyric_layer(t):
+    """Foreground lyric typography for time t (RGBA, preview size) or None."""
+    ls = lyric_at(t)
+    if not ls:
+        return None
+    ov = Image.new('RGBA', (PW, PH), (0, 0, 0, 0))
+    grid = Image.new('RGBA', (PW, PH), (0, 0, 0, 0))
+    dr, dg = ImageDraw.Draw(ov), ImageDraw.Draw(grid)
+    band = 0.0
+    for L in ls:
+        if L['mode'] == 'v':
+            f = font_jp(L['size'] * K)
+            n = sum(len(p) for p in L['parts'])
+            k = 0
+            cell = L['size'] * 1.08
+            for j, part in enumerate(L['parts']):
+                x = L['x'] - j * L['size'] * LY['vGap']
+                ga = piece_fade(L, t, 0.4, 0.3) * 0.22
+                col = tuple(int(c * 255) for c in L['color'])
+                if ga > 0:
+                    for q in range(len(part)):
+                        cy = L['y'] + q * cell
+                        dg.rectangle(((x - cell / 2) * K, cy * K, (x + cell / 2) * K, (cy + cell) * K),
+                                     outline=col + (int(255 * ga),), width=1)
+                for q, ch in enumerate(part):
+                    a = char_alpha(L, k, n, t)
+                    k += 1
+                    if a <= 0.01:
+                        continue
+                    ch = VF.get(ch, ch)
+                    cy = L['y'] + (q + 0.5) * cell + 22 * (1 - a)
+                    dr.text((x * K, cy * K), ch, font=f, fill=col + (int(255 * a),), anchor='mm')
+        elif L['mode'] == 'h':
+            f = font_jp(L['size'] * K)
+            text = L['text']
+            n = len(text)
+            ws = [dr.textlength(ch, font=f) for ch in text]
+            x = L['x'] * K - sum(ws) / 2
+            col = tuple(int(c * 255) for c in L['color'])
+            if L['color'][0] > 0.5:
+                band = max(band, piece_fade(L, t, 0.3, 0.2))
+            for k, ch in enumerate(text):
+                a = char_alpha(L, k, n, t)
+                if a > 0.01:
+                    dr.text((x, (L['y'] + 18 * (1 - a)) * K), ch, font=f, fill=col + (int(255 * a),), anchor='ls')
+                x += ws[k]
+        else:   # hit: 逆風 huge + センセーション
+            big, sub = L['key'], L['text'][len(L['key']):]
+            fb, fs = font_jp(LY['hitBig'] * K), font_jp(LY['hitSub'] * K)
+            wb = [dr.textlength(ch, font=fb) for ch in big]
+            x = W / 2 * K - sum(wb) / 2
+            for k, ch in enumerate(big):
+                ti = L['t0'] - 0.05 + k * 0.12
+                a = kf([ti, ti + 0.1], [0, 1], t, False) * kf([L['t1'] - 0.3, L['t1']], [1, 0], t, False)
+                if a > 0.01:
+                    sc = kf([ti, ti + 0.18], [1.35, 1.0], t)
+                    fk = font_jp(LY['hitBig'] * sc * K)
+                    dr.text((x + wb[k] / 2, 470 * K), ch, font=fk, fill=(255, 255, 255, int(255 * a)), anchor='mm')
+                x += wb[k]
+            sp = LY['hitSub'] * 0.35 * K
+            ws = [dr.textlength(ch, font=fs) + sp for ch in sub]
+            x = W / 2 * K - (sum(ws) - sp) / 2
+            for k, ch in enumerate(sub):
+                ti = L['t0'] + 0.2 + k * 0.05
+                a = kf([ti, ti + 0.12], [0, 1], t, False) * kf([L['t1'] - 0.3 + k * 0.02, L['t1']], [1, 0], t, False)
+                if a > 0.01:
+                    dr.text((x, 860 * K), ch, font=fs, fill=(255, 255, 255, int(255 * a)), anchor='ls')
+                x += ws[k]
+    out = Image.new('RGBA', (PW, PH), (0, 0, 0, 0))
+    if band > 0:
+        g = (np.clip((YY - 800 * K) / (120 * K), 0, 1) * 0.45 * band * 255).astype(np.uint8)
+        out.alpha_composite(Image.fromarray(np.dstack([np.zeros_like(g)] * 3 + [g]), 'RGBA'))
+    out.alpha_composite(grid)
+    a = ov.getchannel('A')
+    light = all(L['color'][0] > 0.5 for L in ls)
+    sh = Image.new('RGBA', (PW, PH), (10, 0, 20, 0) if light else (255, 255, 255, 0))
+    sh.putalpha(a.filter(ImageFilter.GaussianBlur(6 * K)).point(lambda v: int(v * 0.7)))
+    out.alpha_composite(sh)
+    if light:
+        out.alpha_composite(ov.filter(ImageFilter.GaussianBlur(10 * K)))
+    out.alpha_composite(ov)
+    return out
 
 
 def card_layer(s, t):
@@ -812,6 +952,7 @@ def render(t):
         fr = hud_frame(s, t)
     elif typ == 'word':
         fr = word_frame(s, t)
+    fr = ghost_layer(fr, t)
     for kw in char_layers(s, t):
         img = kw.pop('img')
         paste(fr, img, **kw)
@@ -837,6 +978,11 @@ def render(t):
         arr = np.asarray(ov, dtype=np.float32) / 255.0
         al = arr[..., 3:4]
         fr = fr * (1 - al) + arr[..., :3] * al
+    ly = lyric_layer(t)
+    if ly is not None:
+        arr = np.asarray(ly, dtype=np.float32) / 255.0
+        al = arr[..., 3:4]
+        fr = np.clip(fr, 0, None) * (1 - al) + arr[..., :3] * al
     fr = lens_flare(fr, t)
     fr = np.clip(fr, 0, 1)
     fr = glitch_bands(fr, t)

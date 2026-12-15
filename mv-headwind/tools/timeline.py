@@ -186,7 +186,114 @@ def build():
             assert cur == b1, (name, cur, b1)
     return dict(bpm=BPM, offset=OFFSET, bar=BAR, duration=DURATION, fps=FPS, width=W, height=H,
                 title=TITLE, titleSub=TITLE_SUB, frame=FRAME, chars=CHARS, sections=sections, shots=shots,
-                glitch=glitch, invert=invert, wind=wind_streaks(), flares=flares(shots, sections))
+                glitch=glitch, invert=invert, wind=wind_streaks(), flares=flares(shots, sections),
+                lyrics=lyric_layout(shots), lyric=LYRIC, verticalForms=VERTICAL_FORMS)
+
+
+# Lyrics, transcribed from the song (vocal stem separated with MDX-Net, then Whisper large-v3-turbo per
+# vocal phrase; see tools/transcribe.py). Start / end = when the phrase is sung (s). Lines marked "?" in
+# the comment were hard to hear: check them against the official lyrics.
+# (start, end, text, key word shown huge in the background, 'hit' = chorus title composition)
+LYRICS = [
+    (10.38, 16.18, '小さなテーブル　広げたノートには', 'ノート'),
+    (16.18, 21.28, 'くしゃくしゃの夢が　まだ消えないまま', '夢'),
+    (21.70, 24.66, '言い訳並べて', '言い訳'),
+    (24.66, 27.46, '明日へと逃げても', '明日'),
+    (27.46, 31.30, '胸のざわめきは　ついてくるだけ', '胸'),
+    (31.30, 34.76, '転んだ数だけ', '数'),
+    (34.76, 37.62, '空を見上げたよ', '空'),
+    (37.62, 43.68, '滲んだ街が　ステージに変わる', '街'),
+    (43.68, 45.24, '逆風センセーション', '逆風', 'hit'),
+    (45.24, 49.12, 'この痛みごと　抱きしめて進むよ', '痛み'),
+    (49.12, 53.36, '笑われてもいい　私の', '私'),
+    (53.36, 56.20, 'ストーリーは私が描くから', '描く'),
+    (56.20, 59.54, '途切れそうな声でも　かすかな光', '光'),
+    (59.54, 61.44, '掴んで離さない', '掴'),
+    (61.44, 64.10, '運命なんて　書き換えてみせるよ', '運命'),
+    (64.10, 69.92, '今ここから', '今'),
+    (72.56, 76.42, '朝焼けの駅で映った', '朝焼け'),
+    (76.42, 82.60, '横顔が　昨日の私と少し違ってた', '昨日'),
+    (82.60, 89.14, '不器用なままでも　握りしめた切符', '切符'),
+    (89.14, 94.04, '片道でいいよ　戻らないから', '片道'),
+    (94.04, 96.72, 'できない理由を', '理由'),
+    (96.72, 99.06, '数えるのはやめた', '数'),
+    (99.06, 104.52, '震える指の　扉を叩く', '扉'),                 # ? 指の / 指で
+    (104.52, 106.10, '逆風センセーション', '逆風', 'hit'),
+    (106.10, 109.78, '眩しすぎる', '眩'),
+    (109.78, 113.14, '世界に飛び込む', '世界'),
+    (113.14, 117.38, '届かなくていい　届くまで足掻いていたいだけ', '届'),   # ? 届かなくてもいい
+    (117.38, 123.54, '遠回りの傷跡が　胸の真ん中で煌めきに変わる', '傷跡'),
+    (123.54, 126.56, '確率なんて　全部裏切ってく', '確率'),
+    (126.56, 129.00, '私になる', '私'),
+    (129.00, 134.30, '聞こえる　あの日の諦めかけた泣き声', '声'),
+    (134.30, 139.60, 'まだ終われないって　背中押してく', '背中'),
+    (139.60, 145.30, '一人じゃない　孤独ごと連れてゆく', '孤独'),
+    (145.30, 147.92, '重ねた日々が', '日々'),
+    (147.92, 154.46, '味方になる', '味方'),
+    (173.38, 175.00, '逆風センセーション', '逆風', 'hit'),
+    (175.00, 179.00, 'この痛みごと　抱きしめて進むよ', '痛み'),
+    (179.00, 183.22, '笑われてもいい　私のストーリー', '私'),
+    (183.22, 186.00, '私が描くから', '描く'),
+    (186.00, 189.56, '途切れそうな声でも　かすかな光', '光'),
+    (189.56, 191.60, '掴んで離さない', '掴'),                      # ? a word (夢?) may follow
+    (191.60, 193.98, '運命なんて　書き換えてみせるよ', '運命'),
+    (193.98, 198.50, '今ここから', '今'),
+    (198.50, 202.98, '今ここから　何度だって', '何度'),
+    (202.98, 206.42, '始まる', '始'),
+    (206.42, 212.00, '拍手の中', '拍手'),                           # ? heard as 「じゃくす/着数」
+    (212.00, 214.40, '私は歌うだけ', '歌'),
+]
+
+# lyric typography (comp px): vertical columns beside the characters, horizontal lines over group shots
+LYRIC = dict(vSize=78, vMax=10, vTop=150, vGap=1.55, hSize=74, hY=930, ghost=0.16, ghostSize=620,
+             hitBig=560, hitSub=118, color='#ffffff')
+
+VERTICAL_FORMS = {'ー': '｜', '、': '︑', '。': '︒', '「': '﹁', '」': '﹂', '（': '︵', '）': '︶'}
+
+
+def lyric_place(sh, text, hit):
+    """Where a line goes on shot sh: vertical column beside a close-up / profile, else a horizontal line."""
+    d = sh['dir']
+    parts = text.split('\u3000')
+    n = max(len(p) for p in parts)
+    mode, x, y, size = 'h', W / 2, LYRIC['hY'], min(LYRIC['hSize'], 1500 / max(1, len(text)))
+    if hit:
+        mode = 'hit'
+    elif sh['type'] in ('face', 'eye', 'flat') and n <= LYRIC['vMax'] * 2:
+        mode = 'v'
+        size = min(LYRIC['vSize'], 780 / n)
+        if sh['type'] == 'flat' and sh['card']:
+            # one narrow column between the body and the close-up panel
+            parts = [text.replace('\u3000', '')]
+            size = min(LYRIC['vSize'], 720 / len(parts[0]))
+            x = 1165
+        else:
+            side = W / 2 - d * (660 if sh['type'] == 'flat' else 640)
+            x = side + size * LYRIC['vGap'] * (len(parts) - 1) / 2
+        y = LYRIC['vTop']
+    return dict(mode=mode, parts=parts, x=round(x, 1), y=round(y, 1), size=round(size, 1),
+                color=[1, 1, 1], ghostX=round(W / 2 + (d * 260 if mode == 'v' else 0), 1))
+
+
+def lyric_layout(shots):
+    """One entry per (line, shot) piece: a line that runs over a cut moves to the new shot's layout at the cut.
+    t0 / sung / t1 drive the letter timing of the whole line; in / out are when this piece is on screen."""
+    out = []
+    for i, ly in enumerate(LYRICS):
+        a, b, text, key = ly[:4]
+        hit = len(ly) > 4 and ly[4] == 'hit'
+        nxt = LYRICS[i + 1][0] if i + 1 < len(LYRICS) else DURATION
+        t1 = min(b + 0.6, nxt - 0.05)
+        cuts = [a - 0.1] + [s['t0'] for s in shots if a - 0.1 < s['t0'] < t1 - 0.05 and not hit] + [t1]
+        for k in range(len(cuts) - 1):
+            c0, c1 = cuts[k], cuts[k + 1]
+            sh = next((s for s in shots if s['t0'] <= c0 + 0.02 < s['t1']), shots[-1])
+            pl = lyric_place(sh, text, hit)
+            out.append(dict(t0=round(a, 3), sung=round(b, 3), t1=round(t1, 3), inT=round(c0, 3), outT=round(c1, 3),
+                            first=k == 0, last=k == len(cuts) - 2, text=text, key=key,
+                            ghost=[pl.pop('ghostX'), 560], ghostSize=round(min(LYRIC['ghostSize'], 1650 / len(key)), 1),
+                            **pl))
+    return out
 
 
 def flares(shots, sections):
