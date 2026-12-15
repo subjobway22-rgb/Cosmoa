@@ -261,8 +261,121 @@ def shot_at(t):
     return D['shots'][-1]
 
 
+LIB, LIBGLOW, LIBECHO, CARD = {}, {}, {}, {}
+
+
+def lib(name):
+    if name not in LIB:
+        LIB[name] = Image.open(os.path.join(ASSETS, 'lib', name + '.png')).convert('RGBA')
+    return LIB[name]
+
+
+def lib_glow(name, accent):
+    if name not in LIBGLOW:
+        LIBGLOW[name] = glow_of(lib(name), accent)
+    return LIBGLOW[name]
+
+
+def lib_echo(name, accent):
+    if name not in LIBECHO:
+        im = lib(name)
+        e = Image.new('RGBA', im.size, tuple(int(v * 255) for v in accent) + (0,))
+        e.putalpha(im.getchannel('A'))
+        LIBECHO[name] = e
+    return LIBECHO[name]
+
+
+def card_of(name):
+    """Framed picture: white border + soft shadow, so a panel reads as a card laid on the frame."""
+    if name not in CARD:
+        im = lib(name).convert('RGB')
+        b = max(6, int(im.width * 0.018))
+        pad = b * 4
+        out = Image.new('RGBA', (im.width + 2 * b + 2 * pad, im.height + 2 * b + 2 * pad), (0, 0, 0, 0))
+        sh = Image.new('L', out.size, 0)
+        ImageDraw.Draw(sh).rectangle((pad, pad + b, out.width - pad, out.height - pad + b), fill=150)
+        sh = sh.filter(ImageFilter.GaussianBlur(b * 1.5))
+        out.paste((10, 0, 20, 255), (0, 0), sh)
+        out.paste((255, 255, 255, 255), (pad, pad, out.width - pad, out.height - pad))
+        out.paste(im, (pad + b, pad + b))
+        CARD[name] = out
+    return CARD[name]
+
+
+def lib_bg(fr, s, t):
+    """Background of react / pose / closeup shots: the member's diagonal gradient and a light behind her."""
+    ci = s['chars'][0]
+    acc = np.array(D['chars'][ci]['accent'], np.float32)
+    dark, mid = np.array(s['pal'][0], np.float32), np.array(s['pal'][1], np.float32)
+    fr = dark * (1 - DIAG) + mid * DIAG
+    xc = W / 2 + s['dir'] * 300
+    g = np.exp(-(((XX - xc * K) / (600 * K)) ** 2 + ((YY - 460 * K) / (520 * K)) ** 2))[..., None]
+    return 1 - (1 - fr) * (1 - g * acc * 0.42)
+
+
+def lib_layers(s, t):
+    """paste() kwargs for react / pose / closeup / collage shots."""
+    FRM = D['frame']
+    t0, t1, d = s['t0'], s['t1'], s['dir']
+    typ = s['type']
+    out = []
+    u = (t - t0)
+    if typ == 'react':
+        F = FRM['react']; name = s['piece']; im = lib(name); acc = D['chars'][s['chars'][0]]['accent']
+        e = ease_out(u / 0.4)
+        sc = F['height'] / im.height * 100 * (1.06 - 0.06 * e) * kf([t0, t1], [1, F['push']], t, False)
+        x = W / 2 + d * F['x'] + d * F['slide'] * (1 - e) - d * 25 * (u / max(0.1, t1 - t0))
+        anc = (im.width / 2, 0)
+        a = min(1.0, u / 0.12)
+        out.append(dict(img=lib_echo(name, acc), anchor=anc, pos=(x + d * F['echo'] * (0.4 + e), F['top'] + 10), scale=sc, opacity=0.32 * a))
+        g = lib_glow(name, acc)
+        out.append(dict(img=g, anchor=(anc[0] + GPAD, GPAD), pos=(x, F['top']), scale=sc,
+                        opacity=0.8 * a * D['chars'][s['chars'][0]]['glow']))
+        out.append(dict(img=im, anchor=anc, pos=(x, F['top']), scale=sc, opacity=a))
+    elif typ == 'pose':
+        F = FRM['pose']; name = s['piece']; im = lib(name); acc = D['chars'][s['chars'][0]]['accent']
+        back = name.endswith('_back')
+        e = ease_out(u / 0.45)
+        prog = u / max(0.1, t1 - t0)
+        sc = F['height'] / im.height * 100 * (1 - (1 - F['back']) * prog if back else 1.0)
+        x = W / 2 + d * F['x'] + (0 if back else -d * F['drift'] * prog) + d * 140 * (1 - e)
+        top = F['top'] + (30 * prog if back else 0)
+        anc = (im.width / 2, 0)
+        a = min(1.0, u / 0.2)
+        g = lib_glow(name, acc)
+        out.append(dict(img=g, anchor=(anc[0] + GPAD, GPAD), pos=(x, top), scale=sc,
+                        opacity=0.7 * a * D['chars'][s['chars'][0]]['glow']))
+        out.append(dict(img=im, anchor=anc, pos=(x, top), scale=sc, opacity=a))
+    elif typ == 'closeup':
+        F = FRM['closeup']; cd = card_of(s['piece'])
+        e = ease_out(u / 0.32)
+        fit = min(F['maxW'] / cd.width, F['maxH'] / cd.height) * 100
+        sc = fit * (F['pop'] - (F['pop'] - 1) * e) * kf([t0, t1], [1, 1.04], t, False)
+        rot = d * F['tilt'] + d * 9 * (1 - e)
+        out.append(dict(img=cd, anchor=(cd.width / 2, cd.height / 2), pos=(W / 2 + d * F['x'], F['y']), scale=sc,
+                        opacity=min(1.0, u / 0.08), rot=rot))
+    elif typ == 'collage':
+        F = FRM['collage']
+        for i, name in enumerate(s['pieces'][:len(F['slots'])]):
+            cd = card_of(name)
+            ti = t0 + i * F['stagger']
+            if t < ti:
+                continue
+            e = ease_out((t - ti) / 0.3)
+            sx, sy, tilt = F['slots'][i]
+            sc = F['w'] / cd.width * 100 * (1.35 - 0.35 * e) * kf([t0, t1], [1, 1.03], t, False)
+            rot = tilt + (25 if i % 2 else -25) * (1 - e)
+            out.append(dict(img=cd, anchor=(cd.width / 2, cd.height / 2),
+                            pos=(W / 2 + sx * (0.6 + 0.4 * e), F['y'] + sy * (0.6 + 0.4 * e)), scale=sc,
+                            opacity=min(1.0, (t - ti) / 0.06), rot=rot))
+    return out
+
+
 def char_layers(s, t):
     """Yield paste() kwargs for the characters of shot s, bottom to top."""
+    if s['type'] in ('react', 'pose', 'closeup', 'collage'):
+        yield from lib_layers(s, t)
+        return
     I = D['sections'][section_at(t)]['intensity']
     FR = 1.0 / FPS
     t0, t1, d = s['t0'], s['t1'], s['dir']
@@ -566,19 +679,245 @@ def letters(ov, text, pos, size, color, alpha, tracking, prog, rise):
         x += d.textlength(chh, font=f) + sp
 
 
-# ------------------------------------------------------------------ lyrics
+# ------------------------------------------------------------------ lyrics (kinetic type)
 LY = D['lyric']
 VF = D['verticalForms']
+PART = set(D['particles'])
 
 
-def char_alpha(L, k, n, t):
-    """Visibility of character k of n: in one by one while sung, out one by one at the end."""
-    rs = L['t0'] - 0.1
-    rv = min(max((L['sung'] - L['t0']) * 0.7, 0.3), 0.09 * n)
-    ti = rs + rv * k / max(1, n)
-    a = kf([ti, ti + 0.18], [0, 1], t, False)
-    to = L['t1'] - 0.35 + 0.3 * k / max(1, n)
-    return a * kf([to, to + 0.12], [1, 0], t, False)
+def ease_out(u):
+    """Exponential ease-out: lands hard, like the trailer's type."""
+    if u <= 0:
+        return 0.0
+    return 1.0 if u >= 1 else 1 - 2 ** (-10 * u)
+
+
+def back_out(u):
+    if u <= 0:
+        return 0.0
+    if u >= 1:
+        return 1.0
+    c = 1.9
+    u -= 1
+    return 1 + (c + 1) * u ** 3 + c * u ** 2
+
+
+def rnd(seed, k, j=0):
+    """Deterministic 0..1 per (line, character, channel)."""
+    x = math.sin(seed * 127.1 + k * 311.7 + j * 74.7) * 43758.5453
+    return x - math.floor(x)
+
+
+GLY = {}
+
+
+def glyph(ch, px, outline=0):
+    """White glyph sprite (RGBA) centred in its box; outline > 0 draws only the stroke."""
+    key = (ch, int(px), outline)
+    if key not in GLY:
+        f = font_jp(px)
+        pad = int(px * 0.25) + 4
+        im = Image.new('RGBA', (int(px * 1.3) + 2 * pad, int(px * 1.3) + 2 * pad), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        c = (im.width / 2, im.height / 2)
+        if outline:
+            d.text(c, ch, font=f, fill=(0, 0, 0, 0), anchor='mm', stroke_width=outline, stroke_fill=(255, 255, 255, 255))
+        else:
+            d.text(c, ch, font=f, fill=(255, 255, 255, 255), anchor='mm')
+        GLY[key] = im
+    return GLY[key]
+
+
+def tint(im, col, a):
+    """Sprite recoloured to col with opacity a."""
+    out = Image.new('RGBA', im.size, tuple(int(v * 255) for v in col) + (0,))
+    out.putalpha(im.getchannel('A').point(lambda v: int(v * a)))
+    return out
+
+
+def stamp(ov, im, cx, cy, scale=1.0, rot=0.0, sx=1.0, col=(1, 1, 1), a=1.0):
+    """Draw sprite im centred at preview pixel (cx, cy) with scale, z-rotation and a horizontal squash
+    (sx = cos of a y-axis flip)."""
+    if a <= 0.01 or scale <= 0.02:
+        return
+    w = max(1, int(im.width * scale * max(0.04, abs(sx))))
+    h = max(1, int(im.height * scale))
+    g = im.resize((w, h), Image.BILINEAR) if (w, h) != im.size else im
+    if abs(rot) > 0.5:
+        g = g.rotate(rot, resample=Image.BILINEAR, expand=True)
+    _stamp_clip(ov, tint(g, col, a), int(cx - g.width / 2), int(cy - g.height / 2))
+
+
+def _stamp_clip(ov, g, x, y):
+    x0, y0 = max(0, -x), max(0, -y)
+    x1, y1 = min(g.width, PW - x), min(g.height, PH - y)
+    if x1 > x0 and y1 > y0:
+        ov.alpha_composite(g.crop((x0, y0, x1, y1)), (x + x0, y + y0))
+
+
+def enter_time(L, k, n):
+    """When character k of the line starts landing. A piece after a cut re-enters fast from its in-point."""
+    stag = min(LY['stagMax'], max(LY['stagMin'], (L['sung'] - L['t0']) * 0.3 / max(1, n)))
+    ti = L['t0'] - 0.08 + k * stag
+    if not L['first']:
+        ti = max(ti, L['inT'] + k * LY['reenter'])
+    return ti
+
+
+def motion(L, k, u):
+    """Offset (dx, dy), scale, rotation, flip squash and opacity of a character at landing progress u."""
+    e = ease_out(u)
+    q = 1 - e
+    r1, r2, r3 = rnd(L['seed'], k, 1) * 2 - 1, rnd(L['seed'], k, 2) * 2 - 1, rnd(L['seed'], k, 3)
+    st = L['style']
+    a = min(1.0, max(0.0, u * 5))
+    if st == 'tumble':
+        return (r1 * 40 * q, -90 * q * (1 if r2 > 0 else -1), 1 + 0.9 * q, (35 + 45 * r3) * (1 if r1 > 0 else -1) * q, 1, a)
+    if st == 'flip':
+        b = back_out(u)
+        return (0, 30 * q, 1 + 0.25 * q, 10 * r1 * q, math.sin(b * math.pi / 2), a)
+    if st == 'scatter':
+        return (r1 * 280 * q, r2 * 200 * q, 0.55 + 0.45 * e, 60 * r1 * q, 1, a)
+    # zoom
+    return (0, 0, 1 + 2.4 * q, 0, 1, min(1.0, u * 3))
+
+
+def exit_alpha(L, k, t):
+    """Characters flicker out in random order at the end of a line (last piece only)."""
+    if not L['last']:
+        return 1.0, 0
+    tx = L['t1'] - LY['exit'] + rnd(L['seed'], k, 4) * (LY['exit'] - 0.1)
+    if t < tx:
+        return 1.0, 0
+    v = (t - tx) / 0.12
+    if v >= 1:
+        return 0.0, 0
+    return [1, 0.15, 0.9, 0.3, 0.6][int(v * 5)], (rnd(L['seed'], k, 5) - 0.5) * 50 * v
+
+
+def char_slots(L):
+    """(char, centre x, centre y, size) per character, in the 1920x1080 frame."""
+    out = []
+    size = L['size']
+    if L['mode'] == 'v':
+        for j, part in enumerate(L['parts']):
+            x = L['x'] - j * size * LY['vGap']
+            y = L['y']
+            for ch in part:
+                cs = LY['kana'] if ch in PART else 1.0
+                cell = size * 1.08 * (0.82 if cs < 1 else 1)
+                out.append((VF.get(ch, ch), x, y + cell / 2, size * cs))
+                y += cell
+    else:
+        f = font_jp(size)
+        d0 = ImageDraw.Draw(Image.new('L', (1, 1)))
+        ws = [d0.textlength(ch, font=font_jp(size * (LY['kana'] if ch in PART else 1))) for ch in L['text']]
+        x = L['x'] - sum(ws) / 2
+        for ch, w in zip(L['text'], ws):
+            cs = LY['kana'] if ch in PART else 1.0
+            out.append((ch, x + w / 2, L['y'] - size * 0.36 - size * (1 - cs) * 0.1, size * cs))
+            x += w
+    return out
+
+
+def draw_line(ov, L, t):
+    """Kinetic characters of one piece onto ov (preview RGBA)."""
+    slots = [sl for sl in char_slots(L) if sl[0] not in ' 　']   # index = AE "characters excluding spaces"
+    n = len(slots)
+    acc = L['accent']
+    for k, (ch, x, y, sz) in enumerate(slots):
+        ti = enter_time(L, k, n)
+        if t < ti:
+            continue
+        ea, edx = exit_alpha(L, k, t)
+        if ea <= 0:
+            continue
+        g = glyph(ch, sz * K)
+        # echoes first (behind), in the accent colour
+        for j, lag in enumerate(LY['echo']):
+            u = (t - lag - ti) / LY['enter']
+            if 0 < u < 1:
+                dx, dy, sc, rot, sx, a = motion(L, k, u)
+                stamp(ov, g, (x + dx) * K, (y + dy) * K, sc, rot, sx, acc, a * ea * (0.55 if j == 0 else 0.28))
+        dx, dy, sc, rot, sx, a = motion(L, k, (t - ti) / LY['enter'])
+        stamp(ov, g, (x + dx + edx) * K, (y + dy) * K, sc, rot, sx, L['color'], a * ea)
+
+
+def draw_brackets(ov, L, t):
+    """「 」 corner lines that shoot out around a vertical column."""
+    if L['mode'] != 'v':
+        return
+    ti = L['t0'] - 0.1 if L['first'] else L['inT']
+    e = ease_out((t - ti) / 0.3)
+    if e <= 0:
+        return
+    ea = 1.0
+    if L['last']:
+        ea = kf([L['t1'] - 0.25, L['t1'] - 0.05], [1, 0], t, False)
+    slots = char_slots(L)
+    xs = [s[1] for s in slots]
+    ys = [s[2] for s in slots]
+    sz = L['size']
+    x0, x1 = (min(xs) - sz * 0.75) * K, (max(xs) + sz * 0.75) * K
+    y0, y1 = (min(ys) - sz * 0.75) * K, (max(ys) + sz * 0.75) * K
+    d = ImageDraw.Draw(ov)
+    col = tuple(int(c * 255) for c in L['color']) + (int(220 * ea),)
+    lw = max(1, int(3 * K))
+    L1, L2 = 90 * K * e, 130 * K * e
+    d.line([(x1, y0), (x1 - L1, y0)], fill=col, width=lw)
+    d.line([(x1, y0), (x1, y0 + L2)], fill=col, width=lw)
+    d.line([(x0, y1), (x0 + L1, y1)], fill=col, width=lw)
+    d.line([(x0, y1), (x0, y1 - L2)], fill=col, width=lw)
+
+
+def draw_hit(ov, L, t):
+    """逆風 assembled from horizontal slices with an accent copy, then センセーション tumbling in spaced out."""
+    big, sub = L['key'], L['text'][len(L['key']):]
+    sz = LY['hitBig']
+    d0 = ImageDraw.Draw(Image.new('L', (1, 1)))
+    wb = [d0.textlength(ch, font=font_jp(sz * K)) / K for ch in big]
+    x = W / 2 - sum(wb) / 2
+    out_a = kf([L['t1'] - 0.3, L['t1']], [1, 0], t, False)
+    S = 7
+    for k, ch in enumerate(big):
+        cx = x + wb[k] / 2
+        x += wb[k]
+        ti = L['t0'] - 0.06 + k * 0.12
+        if t < ti:
+            continue
+        g = glyph(ch, sz * K)
+        # accent copy behind, lands a little later and stays offset like a print misregistration
+        ua = ease_out((t - ti - 0.08) / 0.3)
+        stamp(ov, g, (cx + 26 + 300 * (1 - ua)) * K, (470 + 16) * K, 1.0, 0, 1, L['accent'], 0.75 * min(1, ua * 3) * out_a)
+        sh = g.height / S
+        for i in range(S):
+            u = (t - ti - i * 0.016) / 0.26
+            if u <= 0:
+                continue
+            e = ease_out(u)
+            dx = (1 if (i + k) % 2 else -1) * (260 + 200 * rnd(L['seed'], k * 10 + i)) * (1 - e)
+            strip = g.crop((0, int(i * sh), g.width, int((i + 1) * sh)))
+            px = (cx + dx) * K - g.width / 2
+            py = 470 * K - g.height / 2 + int(i * sh)
+            _stamp_clip(ov, tint(strip, (1, 1, 1), min(1.0, u * 4) * out_a), int(px), int(py))
+    # sub line
+    ssz = LY['hitSub']
+    sp = ssz * 0.35
+    ws = [d0.textlength(ch, font=font_jp(ssz * K)) / K + sp for ch in sub]
+    x = W / 2 - (sum(ws) - sp) / 2
+    for k, ch in enumerate(sub):
+        cx = x + (ws[k] - sp) / 2
+        x += ws[k]
+        ti = L['t0'] + 0.22 + k * 0.035
+        if t < ti:
+            continue
+        u = (t - ti) / 0.22
+        e = ease_out(u)
+        r1 = rnd(L['seed'], k, 7) * 2 - 1
+        a = min(1, u * 5) * kf([L['t1'] - 0.3 + k * 0.02, L['t1']], [1, 0], t, False)
+        g = glyph(ch, ssz * K)
+        stamp(ov, g, cx * K, (820 - 120 * (1 - e) * (1 if k % 2 else -1)) * K, 1 + 0.8 * (1 - e), 70 * r1 * (1 - e), 1,
+              (1, 1, 1), a)
 
 
 def lyric_at(t):
@@ -586,108 +925,81 @@ def lyric_at(t):
 
 
 def piece_fade(L, t, a_in, a_out):
-    """Fade of a whole piece: only the first piece fades in, only the last one fades out (cuts are hard)."""
     v = kf([L['t0'] - 0.1, L['t0'] - 0.1 + a_in], [0, 1], t, False) if L['first'] else 1.0
     return v * (kf([L['t1'] - a_out, L['t1']], [1, 0], t, False) if L['last'] else 1.0)
 
 
 def ghost_layer(fr, t):
-    """Huge key word of the current line, faint, behind the characters (fills the frame)."""
+    """Behind the characters: the key word huge, tumbling in, plus the line in giant outlined type drifting by."""
+    ov = None
     for L in lyric_at(t):
         if L['mode'] == 'hit':
             continue
-        al = piece_fade(L, t, 0.5, 0.4) * LY['ghost']
-        if al <= 0.003:
-            continue
-        sc = kf([L['t0'], L['t1']], [1.08, 1.0], t)
-        f = font_jp(L['ghostSize'] * sc * K)
-        ov = Image.new('L', (PW, PH), 0)
-        ImageDraw.Draw(ov).text((L['ghost'][0] * K, L['ghost'][1] * K), L['key'], font=f, fill=255, anchor='mm')
-        a = np.asarray(ov, dtype=np.float32)[..., None] / 255.0 * al
-        fr = fr * (1 - a) + a
-    return fr
+        ov = ov or Image.new('RGBA', (PW, PH), (0, 0, 0, 0))
+        fade = piece_fade(L, t, 0.15, 0.3)
+        # key word
+        ti = L['t0'] - 0.1 if L['first'] else L['inT']
+        u = (t - ti) / 0.4
+        e = ease_out(u)
+        key = L['key']
+        gs = L['ghostSize']
+        d0 = ImageDraw.Draw(Image.new('L', (1, 1)))
+        ws = [d0.textlength(ch, font=font_jp(gs * K)) / K for ch in key]
+        x = L['ghost'][0] - sum(ws) / 2
+        for k, ch in enumerate(key):
+            cx = x + ws[k] / 2
+            x += ws[k]
+            uk = (t - ti - k * 0.05) / 0.4
+            ek = ease_out(uk)
+            if uk <= 0:
+                continue
+            r = (rnd(L['seed'], k, 8) * 2 - 1) * 40 * (1 - ek)
+            sc = 1 + 0.5 * (1 - ek) + 0.04 * (t - ti)
+            stamp(ov, glyph(ch, gs * K), cx * K, L['ghost'][1] * K, sc, r, 1, (1, 1, 1), LY['ghost'] * fade * min(1, uk * 3))
+            stamp(ov, glyph(ch, gs * K, max(1, int(2 * K))), (cx + 18) * K, (L['ghost'][1] + 12) * K, sc, r, 1,
+                  L['accent'], 0.55 * fade * min(1, uk * 3))
+        # giant outlined line drifting across
+        bs = LY['bgSize']
+        txt = L['text'].replace('　', ' ')
+        y = 300 if L['seed'] % 2 else 790
+        span = len(txt) * bs + W
+        x = W - ((t - L['t0'] + 0.3) * 260) % span + (W * 0.2 if L['seed'] % 3 == 0 else 0)
+        for k, ch in enumerate(txt):
+            cx = x + k * bs
+            if -bs < cx < W + bs and ch != ' ':
+                stamp(ov, glyph(ch, bs * K, max(1, int(2 * K))), cx * K, (y + (cx - W / 2) * -0.08) * K, 1, 5, 1,
+                      (1, 1, 1), LY['bgAlpha'] * fade)
+    if ov is None:
+        return fr
+    arr = np.asarray(ov, dtype=np.float32) / 255.0
+    a = arr[..., 3:4]
+    return fr * (1 - a) + arr[..., :3] * a
 
 
 def lyric_layer(t):
-    """Foreground lyric typography for time t (RGBA, preview size) or None."""
+    """Foreground kinetic lyrics for time t (RGBA, preview size) or None."""
     ls = lyric_at(t)
     if not ls:
         return None
     ov = Image.new('RGBA', (PW, PH), (0, 0, 0, 0))
-    grid = Image.new('RGBA', (PW, PH), (0, 0, 0, 0))
-    dr, dg = ImageDraw.Draw(ov), ImageDraw.Draw(grid)
     band = 0.0
     for L in ls:
-        if L['mode'] == 'v':
-            f = font_jp(L['size'] * K)
-            n = sum(len(p) for p in L['parts'])
-            k = 0
-            cell = L['size'] * 1.08
-            for j, part in enumerate(L['parts']):
-                x = L['x'] - j * L['size'] * LY['vGap']
-                ga = piece_fade(L, t, 0.4, 0.3) * 0.22
-                col = tuple(int(c * 255) for c in L['color'])
-                if ga > 0:
-                    for q in range(len(part)):
-                        cy = L['y'] + q * cell
-                        dg.rectangle(((x - cell / 2) * K, cy * K, (x + cell / 2) * K, (cy + cell) * K),
-                                     outline=col + (int(255 * ga),), width=1)
-                for q, ch in enumerate(part):
-                    a = char_alpha(L, k, n, t)
-                    k += 1
-                    if a <= 0.01:
-                        continue
-                    ch = VF.get(ch, ch)
-                    cy = L['y'] + (q + 0.5) * cell + 22 * (1 - a)
-                    dr.text((x * K, cy * K), ch, font=f, fill=col + (int(255 * a),), anchor='mm')
-        elif L['mode'] == 'h':
-            f = font_jp(L['size'] * K)
-            text = L['text']
-            n = len(text)
-            ws = [dr.textlength(ch, font=f) for ch in text]
-            x = L['x'] * K - sum(ws) / 2
-            col = tuple(int(c * 255) for c in L['color'])
-            if L['color'][0] > 0.5:
-                band = max(band, piece_fade(L, t, 0.3, 0.2))
-            for k, ch in enumerate(text):
-                a = char_alpha(L, k, n, t)
-                if a > 0.01:
-                    dr.text((x, (L['y'] + 18 * (1 - a)) * K), ch, font=f, fill=col + (int(255 * a),), anchor='ls')
-                x += ws[k]
-        else:   # hit: 逆風 huge + センセーション
-            big, sub = L['key'], L['text'][len(L['key']):]
-            fb, fs = font_jp(LY['hitBig'] * K), font_jp(LY['hitSub'] * K)
-            wb = [dr.textlength(ch, font=fb) for ch in big]
-            x = W / 2 * K - sum(wb) / 2
-            for k, ch in enumerate(big):
-                ti = L['t0'] - 0.05 + k * 0.12
-                a = kf([ti, ti + 0.1], [0, 1], t, False) * kf([L['t1'] - 0.3, L['t1']], [1, 0], t, False)
-                if a > 0.01:
-                    sc = kf([ti, ti + 0.18], [1.35, 1.0], t)
-                    fk = font_jp(LY['hitBig'] * sc * K)
-                    dr.text((x + wb[k] / 2, 470 * K), ch, font=fk, fill=(255, 255, 255, int(255 * a)), anchor='mm')
-                x += wb[k]
-            sp = LY['hitSub'] * 0.35 * K
-            ws = [dr.textlength(ch, font=fs) + sp for ch in sub]
-            x = W / 2 * K - (sum(ws) - sp) / 2
-            for k, ch in enumerate(sub):
-                ti = L['t0'] + 0.2 + k * 0.05
-                a = kf([ti, ti + 0.12], [0, 1], t, False) * kf([L['t1'] - 0.3 + k * 0.02, L['t1']], [1, 0], t, False)
-                if a > 0.01:
-                    dr.text((x, 860 * K), ch, font=fs, fill=(255, 255, 255, int(255 * a)), anchor='ls')
-                x += ws[k]
+        if L['mode'] == 'hit':
+            draw_hit(ov, L, t)
+        else:
+            if L['mode'] == 'h':
+                band = max(band, piece_fade(L, t, 0.15, 0.2))
+            draw_brackets(ov, L, t)
+            draw_line(ov, L, t)
     out = Image.new('RGBA', (PW, PH), (0, 0, 0, 0))
     if band > 0:
-        g = (np.clip((YY - 800 * K) / (120 * K), 0, 1) * 0.45 * band * 255).astype(np.uint8)
+        g = (np.clip((YY - 800 * K) / (120 * K), 0, 1) * 0.5 * band * 255).astype(np.uint8)
         out.alpha_composite(Image.fromarray(np.dstack([np.zeros_like(g)] * 3 + [g]), 'RGBA'))
-    out.alpha_composite(grid)
     a = ov.getchannel('A')
-    light = all(L['color'][0] > 0.5 for L in ls)
-    sh = Image.new('RGBA', (PW, PH), (10, 0, 20, 0) if light else (255, 255, 255, 0))
+    sh = Image.new('RGBA', (PW, PH), (10, 0, 20, 0))
     sh.putalpha(a.filter(ImageFilter.GaussianBlur(6 * K)).point(lambda v: int(v * 0.7)))
     out.alpha_composite(sh)
-    if light:
-        out.alpha_composite(ov.filter(ImageFilter.GaussianBlur(10 * K)))
+    out.alpha_composite(ov.filter(ImageFilter.GaussianBlur(9 * K)))
     out.alpha_composite(ov)
     return out
 
@@ -944,6 +1256,9 @@ def render(t):
     typ = s['type']
     if typ == 'flat':
         fr = profile_bg(s, t)
+    elif typ in ('react', 'pose', 'closeup'):
+        fr = lib_bg(fr, s, t)
+        fr = wind(fr, t, 0.6)
     elif s.get('wind'):
         fr = wind(fr, t, 0.45)
     if typ == 'pattern':

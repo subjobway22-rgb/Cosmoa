@@ -6,6 +6,7 @@ optionally faded out at the bottom (busts), then upscaled 4x with Real-ESRGAN (a
 see upscale.py). Miyu has no sheet: she is keyed out of the original lineup image.
 
 usage: python3 extract_sheets.py MODEL_DIR   (reads ../assets/src, writes ../assets/chars)
+       python3 extract_sheets.py MODEL_DIR library [names...]   (library.py pieces -> ../assets/lib)
        MODEL_DIR = folder with realesrgan-x4plus-anime.param/.bin; without it Lanczos 2x is used.
 """
 import os, sys
@@ -85,7 +86,71 @@ def largest_component(alpha, thr=24):
     return np.asarray(k) > 0
 
 
+def cut(im, box, fade, isolate=True):
+    """Crop, keep the largest piece, soften cut edges, optional bottom fade. Returns RGBA or None."""
+    if box:
+        im = im.crop(box)
+    arr = np.asarray(im.convert('RGBA')).astype(np.float32)
+    if isolate:
+        keep = largest_component(arr[..., 3].astype(np.uint8))
+        arr[..., 3] *= keep
+        arr[..., 3][arr[..., 3] < 40] = 0      # the sheets have a faint haze around each drawing
+    al = arr[..., 3]
+    r = 24
+    for side in ('l', 'r', 't'):
+        edge = {'l': al[:, :2], 'r': al[:, -2:], 't': al[:2, :]}[side]
+        if (edge > 40).mean() > 0.02 and isolate:
+            ramp = np.clip(np.arange(r) / r, 0, 1)
+            if side == 'l':
+                al[:, :r] *= ramp[None, :]
+            elif side == 'r':
+                al[:, -r:] *= ramp[::-1][None, :]
+            else:
+                al[:r, :] *= ramp[:, None]
+    if fade:
+        y = np.arange(arr.shape[0]) / arr.shape[0]
+        arr[..., 3] *= np.clip((fade[1] - y) / (fade[1] - fade[0]), 0, 1)[:, None]
+    out = Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGBA')
+    return out.crop(out.getbbox())
+
+
+def save(out, path, net):
+    if net is not None:
+        import upscale
+        big = upscale.upscale(net, out)
+        big.save(path, optimize=True)
+        print(os.path.basename(path), out.size, '->', big.size, flush=True)
+        return
+    out = out.resize((out.width * 2, out.height * 2), Image.LANCZOS)
+    out.save(path)
+    print(os.path.basename(path), out.size, flush=True)
+
+
+def library(net, only):
+    """Extra expressions / poses / close-ups listed in library.py -> ../assets/lib"""
+    from library import LIBRARY
+    lib = os.path.join(HERE, '..', 'assets', 'lib')
+    os.makedirs(lib, exist_ok=True)
+    for name, (ch, kind, mood, sheet, box) in LIBRARY.items():
+        if only and name not in only:
+            continue
+        im = Image.open(os.path.join(SRC, sheet))
+        if kind == 'panel':        # framed picture with its own background: keep the rectangle
+            out = cut(im.convert('RGB'), box, None, isolate=False)
+        else:
+            out = cut(im, box, (0.80, 1.0) if kind == 'bust' else None)
+        save(out, os.path.join(lib, name + '.png'), net)
+
+
 def main():
+    if len(sys.argv) > 2 and sys.argv[2] == 'library':
+        sys.path.insert(0, HERE)
+        net = None
+        if sys.argv[1] != '-':
+            import upscale
+            net = upscale.load(sys.argv[1])
+        library(net, sys.argv[3:])
+        return
     os.makedirs(OUT, exist_ok=True)
     net = None
     if len(sys.argv) > 1:

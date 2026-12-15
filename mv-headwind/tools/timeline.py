@@ -6,6 +6,7 @@ here and run build_jsx.py again to re-time the whole video.
 
 Coordinates are in a 1920x1080 comp. Times are seconds.
 """
+import os
 
 BPM = 84.99          # measured from song.mp3 (spectral-flux autocorrelation)
 OFFSET = 0.235       # time of the first downbeat
@@ -83,24 +84,61 @@ TINTS = {
 #   word    - one glowing word on black
 #   sil     - all five as silhouettes in the depth formation (break: dark on white; outro: glitter fill)
 # options: tint=<name in TINTS>, word='TEXT'
+# Shot types: eye / hud / flat (profile) / face / split / pattern / word / duo / lineup / sil, plus pieces from the
+# library (library.py, cut from all the sheets and profile cards) matched to what the lyric says:
+#   react   (piece = expression bust)  big on one side, snaps in
+#   pose    (piece = side / back view) full body: back views for leaving / pushing on, side view for 横顔
+#   closeup (piece = framed picture: eye, detail, card art) pops in as a tilted card
+#   collage (pieces = 2-4 framed pictures) pop in one after another
+# n is in bars (0.5 = half a bar).
 SHOTS = {
-    'INTRO':      [('eye', 'noir', 1, dict(tint='orange')), ('hud', 'all', 2)],
+    'INTRO':      [('collage', 'all', 1, dict(pieces=['azure_eye', 'ruri_eye', 'sera_eye', 'hana_eye'], tint='orange')),
+                   ('hud', 'all', 2)],
     # members are introduced in order 01..05 before the first chorus
-    'VERSE 1':    [('flat', 'noir', 2), ('face', 'noir', 1), ('flat', 'glasses', 2), ('face', 'glasses', 1),
+    'VERSE 1':    [('flat', 'noir', 2),
+                   ('closeup', 'noir', 1, dict(piece='miyu_portrait')),          # the songwriter, pen in hand
+                   ('flat', 'glasses', 2),
+                   ('react', 'glasses', 0.5, dict(piece='azure_think')),         # 言い訳並べて
+                   ('pose', 'glasses', 0.5, dict(piece='azure_back')),           # 明日へと逃げても
                    ('flat', 'twintail', 2)],
     'PRE-CHORUS': [('flat', 'fox', 1.5), ('flat', 'ribbon', 1.5), ('word', '', 1, dict(word='HEADWIND'))],
-    'CHORUS 1':   [('lineup', 'all', 2), ('split', 'all', 1), ('face', 'fox', 1, dict(tint='cyan')), ('face', 'ribbon', 1),
-                   ('pattern', 'fox', 1), ('duo', 'twintail,fox', 1), ('face', 'noir', 1, dict(tint='violet')), ('lineup', 'all', 1)],
-    'VERSE 2':    [('flat', 'fox', 2), ('face', 'fox', 2), ('flat', 'ribbon', 2), ('face', 'ribbon', 2, dict(tint='cyan')),
+    'CHORUS 1':   [('lineup', 'all', 2), ('split', 'all', 1),
+                   ('react', 'ribbon', 1, dict(piece='hana_wink')),              # 笑われてもいい
+                   ('react', 'twintail', 1, dict(piece='ruri_reach')),           # ストーリーは私が描くから
+                   ('closeup', 'fox', 1, dict(piece='sera_eye')),                # かすかな光
+                   ('duo', 'twintail,fox', 1),                                   # 掴んで離さない
+                   ('collage', 'noir', 1, dict(pieces=['miyu_e2', 'miyu_e1', 'miyu_e4', 'miyu_e3'])),
+                   ('lineup', 'all', 1)],
+    'VERSE 2':    [('flat', 'fox', 2),
+                   ('pose', 'fox', 1, dict(piece='sera_side')),                  # 横顔が
+                   ('react', 'fox', 1, dict(piece='sera_shy')),                  # 昨日の私と少し違ってた
+                   ('flat', 'ribbon', 2),
+                   ('pose', 'ribbon', 1, dict(piece='hana_back')),               # 片道でいいよ 戻らないから
+                   ('react', 'ribbon', 1, dict(piece='hana_smile')),
                    ('duo', 'noir,ribbon', 2)],
     'BREAK':      [('sil', 'all', 2)],
-    'CHORUS 2':   [('lineup', 'all', 2), ('face', 'noir', 1), ('face', 'glasses', 1, dict(tint='cyan')), ('split', 'all', 1),
-                   ('face', 'twintail', 1, dict(tint='violet')), ('face', 'fox', 1), ('pattern', 'noir', 1),
-                   ('flat', 'glasses', 1), ('flat', 'twintail', 1), ('duo', 'glasses,noir', 2), ('duo', 'twintail,ribbon', 2),
+    'CHORUS 2':   [('lineup', 'all', 2),
+                   ('closeup', 'glasses', 0.5, dict(piece='azure_eye')),         # 眩しすぎる
+                   ('closeup', 'glasses', 0.5, dict(piece='azure_glasses')),
+                   ('react', 'glasses', 1, dict(piece='azure_soft')),            # 届かなくていい
+                   ('split', 'all', 1),
+                   ('react', 'fox', 1, dict(piece='sera_soft')),                 # 遠回りの傷跡が
+                   ('closeup', 'fox', 1, dict(piece='sera_flower')),             # 煌めきに変わる
+                   ('react', 'ribbon', 1, dict(piece='hana_peace')),             # 確率なんて 全部裏切ってく
+                   ('flat', 'glasses', 1), ('flat', 'twintail', 1),
+                   ('duo', 'glasses,noir', 1),
+                   ('pose', 'twintail', 1, dict(piece='ruri_back')),             # 背中押してく
+                   ('collage', 'all', 1, dict(pieces=['miyu_portrait', 'ruri_card', 'sera_card', 'hana_card'])),  # 一人じゃない
+                   ('duo', 'twintail,ribbon', 1),
                    ('lineup', 'all', 2)],
-    'BRIDGE':     [('word', '', 1, dict(word='SENSATION')), ('flat', 'fox', 1), ('face', 'fox', 2, dict(tint='blue'))],
-    'FINAL':      [('lineup', 'all', 3), ('split', 'all', 1), ('face', 'ribbon', 1), ('face', 'noir', 1, dict(tint='green')),
-                   ('face', 'twintail', 1), ('face', 'glasses', 1, dict(tint='cyan')), ('face', 'fox', 1),
+    'BRIDGE':     [('word', '', 1, dict(word='SENSATION')), ('flat', 'fox', 1),
+                   ('collage', 'all', 2, dict(pieces=['azure_glasses', 'sera_flower', 'hana_ribbon', 'ruri_eye'], tint='blue'))],
+    'FINAL':      [('lineup', 'all', 3), ('split', 'all', 1),
+                   ('react', 'ribbon', 1, dict(piece='hana_big')),
+                   ('face', 'noir', 1, dict(tint='green')),
+                   ('react', 'twintail', 1, dict(piece='ruri_joy')),
+                   ('react', 'glasses', 1, dict(piece='azure_wink')),
+                   ('react', 'fox', 1, dict(piece='sera_big')),
                    ('pattern', 'ribbon', 1), ('flat', 'noir', 1), ('flat', 'glasses', 1), ('flat', 'twintail', 1),
                    ('duo', 'fox,ribbon', 2), ('duo', 'noir,glasses', 2), ('lineup', 'all', 2)],
     'OUTRO':      [('sil', 'all', None)],
@@ -129,6 +167,14 @@ FRAME = dict(
     pattern=dict(cell=270, icon=210, speed=90, ring=0.8),   # icon circle radius = ring x face width
     hud=dict(icon=190, box=0.85),                            # square crop half-size in face widths
     word=dict(size=190, tracking=250),
+    # library pieces. react: bust height / top / x offset from centre (away from the lyric column) / slide-in / push
+    react=dict(height=1000, top=95, x=330, slide=260, push=1.04, echo=50),
+    # pose: body height / top / x offset / sideways drift (side views) / shrink (back views walk away)
+    pose=dict(height=900, top=125, x=230, drift=120, back=0.93),
+    # closeup: framed card fitting maxW x maxH, centre x offset / y, tilt (deg), border (px), pop-in scale
+    closeup=dict(maxW=1040, maxH=700, x=250, y=520, tilt=3, border=12, pop=1.18),
+    # collage: card width, slot = [x, y, tilt] from centre, stagger between cards (s)
+    collage=dict(w=540, slots=[[-345, -195, -4], [345, -190, 3], [-330, 200, 2], [355, 205, -3]], y=470, stagger=0.12),
 )
 
 TITLE = 'HEADWIND SENSATION'
@@ -180,14 +226,16 @@ def build():
             shots.append(dict(type=typ, chars=ids, t0=round(s0, 3), t1=round(s1, 3), section=name,
                               dir=flip, card=card, flash=flash, mode=mode, fadeout=(name == 'OUTRO'),
                               flat=hexrgb(col), pal=pal, word=opt.get('word', ''),
+                              piece=opt.get('piece', ''), pieces=opt.get('pieces', []),
                               tint=[hexrgb(tint[0]), hexrgb(tint[1])] if tint else None,
-                              wind=typ in ('flat', 'face') and not tint))
+                              wind=typ in ('flat', 'face', 'react', 'pose', 'closeup') and not tint))
         if b1 is not None:
             assert cur == b1, (name, cur, b1)
     return dict(bpm=BPM, offset=OFFSET, bar=BAR, duration=DURATION, fps=FPS, width=W, height=H,
                 title=TITLE, titleSub=TITLE_SUB, frame=FRAME, chars=CHARS, sections=sections, shots=shots,
                 glitch=glitch, invert=invert, wind=wind_streaks(), flares=flares(shots, sections),
-                lyrics=lyric_layout(shots), lyric=LYRIC, verticalForms=VERTICAL_FORMS)
+                lyrics=lyric_layout(shots), lyric=LYRIC, verticalForms=VERTICAL_FORMS, particles=''.join(sorted(PARTICLES)),
+                libSize=lib_sizes(shots))
 
 
 # Lyrics, transcribed from the song (vocal stem separated with MDX-Net, then Whisper large-v3-turbo per
@@ -245,8 +293,21 @@ LYRICS = [
 ]
 
 # lyric typography (comp px): vertical columns beside the characters, horizontal lines over group shots
-LYRIC = dict(vSize=78, vMax=10, vTop=150, vGap=1.55, hSize=74, hY=930, ghost=0.16, ghostSize=620,
-             hitBig=560, hitSub=118, color='#ffffff')
+# Kinetic type after the 『はじめての』 trailer (studied frame by frame): every character snaps in within ~0.2 s
+# from a tumble / flip / scatter / zoom with accent-coloured echoes, the cascade runs about one character per
+# frame, particles (の が に を …) are set smaller than kanji, keywords assemble from horizontal slices, and
+# characters leave by flickering out in random order. Huge outlined text drifts behind.
+LYRIC = dict(vSize=84, vMax=10, vTop=150, vGap=1.55, hSize=80, hY=930, ghost=0.20, ghostSize=620,
+             hitBig=560, hitSub=118, color='#ffffff',
+             enter=0.24,          # s for one character to land
+             stagMin=0.022, stagMax=0.055,   # cascade step per character
+             kana=0.70,           # size of particles relative to kanji
+             echo=[0.04, 0.08],   # echo copies this far behind (s)
+             exit=0.30,           # flicker-out window at the end of a line
+             reenter=0.012,       # cascade step when a line re-enters after a cut
+             bgSize=230, bgAlpha=0.22)
+PARTICLES = set('のがにをはへとでもやねよ、。っゃゅょ')
+STYLES = ['tumble', 'flip', 'scatter', 'zoom']
 
 VERTICAL_FORMS = {'ー': '｜', '、': '︑', '。': '︒', '「': '﹁', '」': '﹂', '（': '︵', '）': '︶'}
 
@@ -259,20 +320,49 @@ def lyric_place(sh, text, hit):
     mode, x, y, size = 'h', W / 2, LYRIC['hY'], min(LYRIC['hSize'], 1500 / max(1, len(text)))
     if hit:
         mode = 'hit'
-    elif sh['type'] in ('face', 'eye', 'flat') and n <= LYRIC['vMax'] * 2:
+    elif sh['type'] in ('face', 'eye', 'flat', 'react', 'pose', 'closeup') and n <= LYRIC['vMax'] * 2:
         mode = 'v'
         size = min(LYRIC['vSize'], 700 / n)
         if sh['type'] == 'flat' and sh['card']:
             # one narrow column between the body and the close-up panel
-            parts = [text.replace('\u3000', '')]
-            size = min(LYRIC['vSize'], 720 / len(parts[0]))
-            x = 1165
+            size = min(72, 700 / n)
+            x = 1250
         else:
             side = W / 2 - d * (660 if sh['type'] == 'flat' else 640)
             x = side + size * LYRIC['vGap'] * (len(parts) - 1) / 2
         y = LYRIC['vTop']
+    acc = CHARS[sh['chars'][0]]['accent'] if sh.get('chars') and sh['type'] in ('face', 'eye', 'flat', 'react', 'panel') \
+        else '#ff8fc0'
     return dict(mode=mode, parts=parts, x=round(x, 1), y=round(y, 1), size=round(size, 1),
-                color=[1, 1, 1], ghostX=round(W / 2 + (d * 260 if mode == 'v' else 0), 1))
+                color=[1, 1, 1], accent=hexrgb(acc) if isinstance(acc, str) else acc,
+                ghostX=round(W / 2 + (d * 260 if mode == 'v' else 0), 1))
+
+
+def lib_sizes(shots):
+    """Pixel size of every library piece the shots use (assets/lib/<name>.png), for the AE layout."""
+    from PIL import Image
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'lib')
+    out = {}
+    for sh in shots:
+        for name in sh.get('pieces') or ([sh['piece']] if sh.get('piece') else []):
+            if name not in out:
+                with Image.open(os.path.join(here, name + '.png')) as im:
+                    out[name] = list(im.size)
+    return out
+
+
+def column_box(pl):
+    """Bounding box of a vertical piece (for the 「 」 corner lines), and particle flags per character."""
+    xs, ys = [], []
+    for j, part in enumerate(pl['parts']):
+        x = pl['x'] - j * pl['size'] * LYRIC['vGap']
+        y = pl['y']
+        for ch in part:
+            cell = pl['size'] * 1.08 * (0.82 if ch in PARTICLES else 1)
+            xs.append(x); ys.append(y + cell / 2)
+            y += cell
+    sz = pl['size']
+    return [round(min(xs) - sz * 0.75, 1), round(min(ys) - sz * 0.75, 1), round(max(xs) + sz * 0.75, 1), round(max(ys) + sz * 0.75, 1)]
 
 
 def lyric_layout(shots):
@@ -290,7 +380,10 @@ def lyric_layout(shots):
             sh = next((s for s in shots if s['t0'] <= c0 + 0.02 < s['t1']), shots[-1])
             pl = lyric_place(sh, text, hit)
             out.append(dict(t0=round(a, 3), sung=round(b, 3), t1=round(t1, 3), inT=round(c0, 3), outT=round(c1, 3),
-                            first=k == 0, last=k == len(cuts) - 2, text=text, key=key,
+                            first=k == 0, last=k == len(cuts) - 2, text=text, key=key, seed=i,
+                            style='slice' if hit else STYLES[(i * 3 + k) % len(STYLES)],
+                            flags=''.join('1' if ch in PARTICLES else '0' for ch in text if ch not in ' \u3000'),
+                            box=column_box(pl) if pl['mode'] == 'v' else None,
                             ghost=[pl.pop('ghostX'), 560], ghostSize=round(min(LYRIC['ghostSize'], 1650 / len(key)), 1),
                             **pl))
     return out

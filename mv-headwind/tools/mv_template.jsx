@@ -208,22 +208,88 @@
         }
         return an.property("ADBE Text Selectors").property(1);
     }
-    // characters k0 .. k0+cnt of a line of n: in one by one while sung, out one by one at the end (last piece only)
-    function lyricChars(L, P, k0, cnt, n, rise) {
-        try {
-            var rs = P.t0 - 0.1, rv = Math.min(Math.max((P.sung - P.t0) * 0.7, 0.3), 0.09 * n);
-            var sIn = textAnimator(L, [["ADBE Text Opacity", 0], ["ADBE Text Position 3D", [0, rise, 0]]]);
-            sIn.property("ADBE Text Percent Start").setValuesAtTimes(
-                [rs + rv * k0 / n, rs + rv * (k0 + cnt) / n + 0.18], [0, 100]);
-            if (P.last) {
-                var sOut = textAnimator(L, [["ADBE Text Opacity", 0]]);
-                sOut.property("ADBE Text Percent End").setValue(0);
-                sOut.property("ADBE Text Percent End").setValuesAtTimes(
-                    [P.t1 - 0.35 + 0.3 * k0 / n, P.t1 - 0.35 + 0.3 * (k0 + cnt) / n + 0.12], [0, 100]);
-            }
-        } catch (e) { }
+    // ---- kinetic type: every character lands within LY.enter s from a tumble / flip / scatter / zoom.
+    // Expression selectors drive each character from its index (Based On: characters excluding spaces;
+    // amounts stay within ±100 %, so the position animators hold 1000 px and the amount is the offset / 10),
+    // so the per-character timing below is the same as in tools/render_preview.py.
+    var LYP = D.lyric;
+    function exprAnimator(L, props, expr) {
+        var tp = L.property("ADBE Text Properties");
+        var an = tp.property("ADBE Text Animators").addProperty("ADBE Text Animator");
+        var idx = an.propertyIndex, i;
+        for (i = 0; i < props.length; i++) {
+            tp.property("ADBE Text Animators").property(idx).property("ADBE Text Animator Properties").addProperty(props[i][0]);
+        }
+        var sel = tp.property("ADBE Text Animators").property(idx).property("ADBE Text Selectors").addProperty("ADBE Text Expressible Selector");
+        an = tp.property("ADBE Text Animators").property(idx);
+        for (i = 0; i < props.length; i++) {
+            an.property("ADBE Text Animator Properties").property(props[i][0]).setValue(props[i][1]);
+        }
+        sel = an.property("ADBE Text Selectors").property(1);
+        try { sel.property("ADBE Text Range Type2").setValue(2); } catch (eB) { }   // characters excluding spaces
+        sel.property("ADBE Text Expressible Amount").expression = expr;
+        return sel;
     }
-    // opacity of a whole piece: the first piece fades in, the last fades out, cuts in between are hard
+    // common head of the selector expressions: k (index in the piece), u (landing progress), e / q (eased / left)
+    function kinHead(P, k0, n, lag) {
+        var st = Math.min(LYP.stagMax, Math.max(LYP.stagMin, (P.sung - P.t0) * 0.3 / Math.max(1, n)));
+        return "var k=" + k0 + "+textIndex-1;" +
+            "var ti=" + (P.t0 - 0.08) + "+k*" + st + ";" +
+            (P.first ? "" : "ti=Math.max(ti," + P.inT + "+k*" + LYP.reenter + ");") +
+            "var u=(time-" + lag + "-ti)/" + LYP.enter + ";" +
+            "var e=u<=0?0:(u>=1?1:1-Math.pow(2,-10*u)),q=1-e;" +
+            "seedRandom(k+" + (P.seed * 31) + ",true);var r1=random(-1,1),r2=random(-1,1),r3=random();";
+    }
+    // one text layer of a piece (a column, or the whole horizontal line): landing, particles small, exit flicker.
+    // echo: a copy in the accent colour that trails 0.04 s behind and is only visible while landing.
+    function kineticText(L, P, k0, n, lag) {
+        var echo = lag > 0;
+        var H0 = kinHead(P, k0, n, lag), st = P.style;
+        var vis = echo ? "(u>0&&u<1)?100*(1-Math.min(1,u*5)):100" : "100*(1-Math.min(1,Math.max(0,u*" + (st === "zoom" ? 3 : 5) + ")))";
+        exprAnimator(L, [["ADBE Text Opacity", 0]], H0 + vis);
+        if (st === "flip") {
+            exprAnimator(L, [["ADBE Text Scale 3D", [0, 125, 100]]], H0 +
+                "var b=u<=0?0:(u>=1?1:1+2.9*Math.pow(u-1,3)+1.9*Math.pow(u-1,2));100*(1-Math.sin(b*Math.PI/2));");
+            exprAnimator(L, [["ADBE Text Position 3D", [1000, 1000, 0]]], H0 + "[0,3*q,0];");
+            exprAnimator(L, [["ADBE Text Rotation", 100]], H0 + "10*r1*q;");
+        } else if (st === "zoom") {
+            exprAnimator(L, [["ADBE Text Scale 3D", [340, 340, 100]]], H0 + "100*q;");
+        } else if (st === "scatter") {
+            exprAnimator(L, [["ADBE Text Scale 3D", [55, 55, 100]]], H0 + "100*q;");
+            exprAnimator(L, [["ADBE Text Position 3D", [1000, 1000, 0]]], H0 + "[28*r1*q,20*r2*q,0];");
+            exprAnimator(L, [["ADBE Text Rotation", 100]], H0 + "60*r1*q;");
+        } else {   // tumble
+            exprAnimator(L, [["ADBE Text Scale 3D", [190, 190, 100]]], H0 + "100*q;");
+            exprAnimator(L, [["ADBE Text Position 3D", [1000, 1000, 0]]], H0 + "[4*r1*q,(r2>0?-9:9)*q,0];");
+            exprAnimator(L, [["ADBE Text Rotation", 100]], H0 + "(35+45*r3)*(r1>0?1:-1)*q;");
+        }
+        // particles (の が に …) set smaller than kanji
+        if (P.flags.indexOf("1") >= 0) {
+            exprAnimator(L, [["ADBE Text Scale 3D", [LYP.kana * 100, LYP.kana * 100, 100]]],
+                "var k=" + k0 + "+textIndex-1;\"" + P.flags + "\".charAt(k)==\"1\"?100:0;");
+        }
+        if (P.last && !echo) {
+            exprAnimator(L, [["ADBE Text Opacity", 0]], "var k=" + k0 + "+textIndex-1;seedRandom(k+" + (P.seed * 31 + 500) + ",true);" +
+                "var tx=" + (P.t1 - LYP.exit) + "+random()*" + (LYP.exit - 0.1) + ";var v=(time-tx)/0.12;" +
+                "v<0?0:(v>=1?100:100*(1-[1,0.15,0.9,0.3,0.6][Math.floor(v*5)]));");
+        }
+    }
+    // 「 」 corner lines that shoot out around a vertical piece (Trim Paths)
+    function brackets(P, li) {
+        var b = P.box, l = shapeLayer(comp, "LYRIC_Brackets_" + li);
+        lyricSpan(l, P);
+        var g = shapeGroup(l);
+        shapePath(g, [[b[2] - 90, b[1]], [b[2], b[1]], [b[2], b[1] + 130]], false);
+        var g2 = shapeGroup(l);
+        shapePath(g2, [[b[0] + 90, b[3]], [b[0], b[3]], [b[0], b[3] - 130]], false);
+        addStroke(g, P.color, 3); addStroke(g2, P.color, 3);
+        var tm = l.property("ADBE Root Vectors Group").addProperty("ADBE Vector Filter - Trim");
+        var ti = P.first ? P.t0 - 0.1 : P.inT;
+        keys(tm.property("ADBE Vector Trim End"), [ti, ti + 0.3], [0, 100], 85);
+        tr(l, "ADBE Anchor Point").setValue([0, 0]);
+        tr(l, "ADBE Position").setValue([0, 0]);
+        if (P.last) { keys(tr(l, "ADBE Opacity"), [P.t1 - 0.25, P.t1 - 0.05], [86, 0], 0); } else { tr(l, "ADBE Opacity").setValue(86); }
+    }
     function pieceFade(L, P, aIn, aOut, mx) {
         var t = [], v = [];
         if (P.first) { t.push(P.t0 - 0.1, P.t0 - 0.1 + aIn); v.push(0, mx); }
@@ -243,15 +309,47 @@
         }
     }
     function lyricSpan(L, P) { L.inPoint = P.inT; L.outPoint = P.outT; }
-    // huge faint key word behind the characters (filled the frame in the trailer)
+    function strokeOnly(L, col, w) {
+        var sp = L.property("ADBE Text Properties").property("ADBE Text Document");
+        var td = sp.value;
+        td.applyFill = false; td.applyStroke = true;
+        td.strokeColor = [col[0], col[1], col[2]]; td.strokeWidth = w;
+        sp.setValue(td);
+    }
+    // behind the characters: the key word huge (each character tumbling in), an outlined accent copy,
+    // and the whole line in giant outlined type drifting across
     function lyricGhost(P) {
-        var g = jpText(P.key, P.ghostSize, [1, 1, 1], 0);
-        g.name = "LYRIC_Ghost_" + P.key;
-        lyricSpan(g, P);
-        tr(g, "ADBE Position").setValue([P.ghost[0], P.ghost[1] + P.ghostSize * 0.36]);
-        keys(tr(g, "ADBE Scale"), [P.t0, P.t1], [[108, 108], [100, 100]], 30);
-        pieceFade(g, P, 0.5, 0.4, D.lyric.ghost * 100);
-        return g;
+        var out = [], ti = P.first ? P.t0 - 0.1 : P.inT;
+        var tumble = "var k=textIndex-1;var u=(time-" + ti + "-k*0.05)/0.4;var e=u<=0?0:(u>=1?1:1-Math.pow(2,-10*u)),q=1-e;" +
+            "seedRandom(k+" + (P.seed * 17) + ",true);";
+        for (var c = 0; c < 2; c++) {
+            var g = jpText(P.key, P.ghostSize, [1, 1, 1], 0);
+            if (c) { strokeOnly(g, P.accent, 2); }
+            g.name = "LYRIC_Ghost_" + P.key + (c ? "_outline" : "");
+            lyricSpan(g, P);
+            tr(g, "ADBE Position").setValue([P.ghost[0] + (c ? 18 : 0), P.ghost[1] + P.ghostSize * 0.36 + (c ? 12 : 0)]);
+            keys(tr(g, "ADBE Scale"), [ti, P.t1], [[100, 100], [100 + 4 * (P.t1 - ti), 100 + 4 * (P.t1 - ti)]], 0);
+            try {
+                exprAnimator(g, [["ADBE Text Opacity", 0]], tumble + "100*(1-Math.min(1,Math.max(0,u*3)));");
+                exprAnimator(g, [["ADBE Text Scale 3D", [150, 150, 100]]], tumble + "100*q;");
+                exprAnimator(g, [["ADBE Text Rotation", 40]], tumble + "random(-100,100)*q;");
+            } catch (eG) { }
+            pieceFade(g, P, 0.15, 0.3, c ? 55 : D.lyric.ghost * 100);
+            out.push(g);
+        }
+        var txt = P.text.replace(/　/g, " "), bs = LYP.bgSize;
+        var bg = jpText(txt, bs, [1, 1, 1], 0);
+        strokeOnly(bg, [1, 1, 1], 2);
+        bg.name = "LYRIC_Ghost_line";
+        lyricSpan(bg, P);
+        var span = txt.length * bs + W, y = (P.seed % 2) ? 300 : 790;
+        // left edge drifts right to left at 260 px/s (the layer is centred, so add half the line width)
+        tr(bg, "ADBE Position").expression = "var x=" + W + "-((time-" + (P.t0 - 0.3) + ")*260)%" + span + "+" +
+            ((P.seed % 3 === 0) ? W * 0.2 : 0) + "+" + (txt.length * bs / 2) + ";[x," + (y + bs * 0.36) + "];";
+        tr(bg, "ADBE Rotation").setValue(-4.6);
+        pieceFade(bg, P, 0.15, 0.3, LYP.bgAlpha * 100);
+        out.push(bg);
+        return out;
     }
     // shot index -> lyric pieces that start in it (their ghost goes under that shot's characters)
     var ghostsOf = {};
@@ -742,6 +840,135 @@
         }
     }
 
+    // ------------------------------------------------- library shots (react / pose / closeup / collage)
+    // Expressions, back views, side views and illustration panels cut from every sheet the user gave
+    // (assets/lib, built by tools/extract_sheets.py ... library), each used where the lyric fits.
+    var libFoot = {}, cardComps = {};
+    function libItem(name) {
+        if (!libFoot[name]) { libFoot[name] = imp(ASSETS.fsName + "/lib/" + name + ".png"); }
+        return libFoot[name];
+    }
+    function libLayer(item, name, t0, t1) {
+        var L = comp.layers.add(item);
+        L.name = name; L.inPoint = t0; L.outPoint = t1;
+        try { L.quality = LayerQuality.BEST; } catch (eq) { }
+        try { L.samplingQuality = LayerSamplingQuality.BICUBIC; } catch (es) { }
+        return L;
+    }
+    function rimGlow(L, col, g) {
+        var ds = L.property("ADBE Effect Parade").addProperty("ADBE Drop Shadow");
+        setParam(ds, "color", 0, rgba(col));
+        var op = nthParam(ds, "1d", 0);
+        if (op) { try { op.setValue(190 * g); } catch (e) { try { op.setValue(75 * g); } catch (e2) { } } }
+        setParam(ds, "1d", 2, 0);
+        setParam(ds, "1d", 3, 70);
+    }
+    // a panel as a card: white border, then a soft dark shadow on the layer that uses it
+    function cardBorder(name) { return Math.max(6, Math.round(D.libSize[name][0] * 0.018)); }
+    function cardComp(name) {
+        if (cardComps[name]) { return cardComps[name]; }
+        var sz = D.libSize[name], b = cardBorder(name);
+        var cc = proj.items.addComp("CARD_" + name, sz[0] + 2 * b, sz[1] + 2 * b, 1, DUR, FPS);
+        cc.parentFolder = bin;
+        cc.layers.addSolid([1, 1, 1], "CARD_Border", sz[0] + 2 * b, sz[1] + 2 * b, 1, DUR);
+        var im = cc.layers.add(libItem(name));
+        try { im.quality = LayerQuality.BEST; } catch (eq) { }
+        cardComps[name] = cc;
+        return cc;
+    }
+    function cardLayer(name, t0, t1) {
+        var L = libLayer(cardComp(name), "CARD_" + name, t0, t1), b = cardBorder(name);
+        var ds = L.property("ADBE Effect Parade").addProperty("ADBE Drop Shadow");
+        setParam(ds, "color", 0, [0.04, 0, 0.08, 1]);
+        setParam(ds, "1d", 2, b);
+        setParam(ds, "1d", 3, b * 3);
+        var sz = D.libSize[name];
+        tr(L, "ADBE Anchor Point").setValue([sz[0] / 2 + b, sz[1] / 2 + b]);
+        return L;
+    }
+    // the member's diagonal gradient, a light behind her and the headwind streaks
+    function libBg(s) {
+        var ch = D.chars[s.chars[0]], bgL = solid([0, 0, 0], "LIB_BG_" + ch.label, s.t0, s.t1);
+        var rp = bgL.property("ADBE Effect Parade").addProperty("ADBE Ramp");
+        setParam(rp, "2d", 0, [0, 0]);
+        setParam(rp, "color", 0, rgba(s.pal[0]));
+        setParam(rp, "2d", 1, [W, H]);
+        setParam(rp, "color", 1, rgba(s.pal[1]));
+        var lt = shapeLayer(comp, "LIB_Light");
+        lt.inPoint = s.t0; lt.outPoint = s.t1;
+        var lg = shapeGroup(lt);
+        lg.addProperty("ADBE Vector Shape - Ellipse").property("ADBE Vector Ellipse Size").setValue([1200, 1040]);
+        addFill(lg, ch.accent);
+        blur(lt, 260);
+        lt.blendingMode = BlendingMode.SCREEN;
+        tr(lt, "ADBE Position").setValue([W / 2 + s.dir * 300, 460]);
+        tr(lt, "ADBE Opacity").setValue(42);
+        windLayer(s.t0, s.t1, 60, false);
+    }
+    function libShot(s) {
+        var t0 = s.t0, t1 = s.t1, d = s.dir, dur = Math.max(0.1, t1 - t0), F, L, E, sz, sc, ch, tm, i;
+        if (s.type !== "collage") { libBg(s); }
+        if (s.type === "react") {
+            // big expression sliding in from the side over an accent-coloured echo of itself
+            F = D.frame.react; sz = D.libSize[s.piece]; ch = D.chars[s.chars[0]];
+            sc = F.height / sz[1] * 100; tm = Math.min(t0 + 0.4, t1 - 0.05);
+            var xr = W / 2 + d * F.x, pr = (tm - t0) / dur;
+            var xs = [xr + d * F.slide, xr - d * 25 * pr, xr - d * 25];
+            E = libLayer(libItem(s.piece), "REACT_" + s.piece + "_echo", t0, t1);
+            silhouette(E, ch.accent, false);
+            tr(E, "ADBE Anchor Point").setValue([sz[0] / 2, 0]);
+            keys(tr(E, "ADBE Position"), [t0, tm, t1], [[xs[0] + d * F.echo * 0.4, F.top + 10], [xs[1] + d * F.echo * 1.4, F.top + 10],
+                [xs[2] + d * F.echo * 1.4, F.top + 10]], 85);
+            L = libLayer(libItem(s.piece), "REACT_" + s.piece, t0, t1);
+            rimGlow(L, ch.accent, 0.8 * ch.glow);
+            tr(L, "ADBE Anchor Point").setValue([sz[0] / 2, 0]);
+            keys(tr(L, "ADBE Position"), [t0, tm, t1], [[xs[0], F.top], [xs[1], F.top], [xs[2], F.top]], 85);
+            var sk = [sc * 1.06, sc * (1 + (F.push - 1) * pr), sc * F.push];
+            keys(tr(L, "ADBE Scale"), [t0, tm, t1], [[sk[0], sk[0]], [sk[1], sk[1]], [sk[2], sk[2]]], 85);
+            keys(tr(E, "ADBE Scale"), [t0, tm, t1], [[sk[0], sk[0]], [sk[1], sk[1]], [sk[2], sk[2]]], 85);
+            keys(tr(E, "ADBE Opacity"), [t0, t0 + 0.12], [0, 32], 0);
+            fadeIn(L, t0, 0.12);
+        } else if (s.type === "pose") {
+            // back views slowly shrink away, side views drift against the wind
+            F = D.frame.pose; sz = D.libSize[s.piece]; ch = D.chars[s.chars[0]];
+            var back = /_back$/.test(s.piece);
+            sc = F.height / sz[1] * 100; tm = Math.min(t0 + 0.45, t1 - 0.05);
+            var xp = W / 2 + d * F.x, pp = (tm - t0) / dur, ts = [t0, tm, t1];
+            var px = back ? [xp + d * 140, xp, xp] : [xp + d * 140, xp - d * F.drift * pp, xp - d * F.drift];
+            var py = back ? [F.top, F.top + 30 * pp, F.top + 30] : [F.top, F.top, F.top];
+            var ps = back ? [sc, sc * (1 - (1 - F.back) * pp), sc * F.back] : [sc, sc, sc];
+            L = libLayer(libItem(s.piece), "POSE_" + s.piece, t0, t1);
+            rimGlow(L, ch.accent, 0.7 * ch.glow);
+            tr(L, "ADBE Anchor Point").setValue([sz[0] / 2, 0]);
+            keys(tr(L, "ADBE Position"), ts, [[px[0], py[0]], [px[1], py[1]], [px[2], py[2]]], 80);
+            keys(tr(L, "ADBE Scale"), ts, [[ps[0], ps[0]], [ps[1], ps[1]], [ps[2], ps[2]]], 40);
+            fadeIn(L, t0, 0.2);
+        } else if (s.type === "closeup") {
+            // an illustration panel popped in as a tilted card
+            F = D.frame.closeup; sz = D.libSize[s.piece];
+            var b = cardBorder(s.piece), fit = Math.min(F.maxW / (sz[0] + 10 * b), F.maxH / (sz[1] + 10 * b)) * 100;
+            tm = Math.min(t0 + 0.32, t1 - 0.05);
+            L = cardLayer(s.piece, t0, t1);
+            tr(L, "ADBE Position").setValue([W / 2 + d * F.x, F.y]);
+            var cs = [fit * F.pop, fit * (1 + 0.04 * (tm - t0) / dur), fit * 1.04];
+            keys(tr(L, "ADBE Scale"), [t0, tm, t1], [[cs[0], cs[0]], [cs[1], cs[1]], [cs[2], cs[2]]], 85);
+            keys(tr(L, "ADBE Rotate Z"), [t0, tm], [d * (F.tilt + 9), d * F.tilt], 85);
+            fadeIn(L, t0, 0.08);
+        } else {   // collage: cards dealt onto the frame one after another
+            F = D.frame.collage;
+            for (i = 0; i < s.pieces.length && i < F.slots.length; i++) {
+                var nm = s.pieces[i], sl = F.slots[i], ti = t0 + i * F.stagger, cz = D.libSize[nm];
+                var c0 = F.w / (cz[0] + 10 * cardBorder(nm)) * 100, te = Math.min(ti + 0.3, t1 - 0.05);
+                L = cardLayer(nm, ti, t1);
+                keys(tr(L, "ADBE Position"), [ti, te], [[W / 2 + sl[0] * 0.6, F.y + sl[1] * 0.6], [W / 2 + sl[0], F.y + sl[1]]], 85);
+                var cc1 = c0 * (1 + 0.03 * (te - t0) / dur);
+                keys(tr(L, "ADBE Scale"), [ti, te, t1], [[c0 * 1.35, c0 * 1.35], [cc1, cc1], [c0 * 1.03, c0 * 1.03]], 85);
+                keys(tr(L, "ADBE Rotate Z"), [ti, te], [sl[2] + (i % 2 ? 25 : -25), sl[2]], 85);
+                fadeIn(L, ti, 0.06);
+            }
+        }
+    }
+
     var SILCOL = { dark: [0.1, 0.08, 0.25], glitter: [0.48, 0.36, 1] };
     var RED = [1, 0.19, 0.28];
 
@@ -870,6 +1097,8 @@
             setParam(wds, "color", 0, [1, 1, 1, 1]);
             setParam(wds, "1d", 2, 0);
             setParam(wds, "1d", 3, 40);
+        } else if (/^(react|pose|closeup|collage)$/.test(s.type)) {
+            libShot(s);
         } else { // duo / lineup / sil
             formation(s);
         }
@@ -878,9 +1107,10 @@
         var ghosts = ghostsOf[sh] || [], added = comp.numLayers - layersBefore;
         var bottom = added > 0 ? comp.layer(added) : null;   // new layers go on top, so the shot is layers 1..added
         for (i = 0; i < ghosts.length; i++) {
-            var gh = lyricGhost(ghosts[i]);
-            if (bottom) {
-                if (/BG|^PATTERN_/.test(bottom.name)) { gh.moveBefore(bottom); } else { gh.moveAfter(bottom); }
+            var ghl = lyricGhost(ghosts[i]);
+            for (var gi = 0; gi < ghl.length; gi++) {
+                if (!bottom) { continue; }
+                if (/BG|^PATTERN_/.test(bottom.name)) { ghl[gi].moveBefore(bottom); } else { ghl[gi].moveAfter(bottom); }
             }
         }
     }
@@ -987,38 +1217,33 @@
     // close-ups, horizontal lines over a dark band elsewhere, and 逆風 slammed huge on the chorus hits.
     // Every line is split at the shot cuts (D.lyrics pieces) so it moves to the new shot's layout.
     var LY = D.lyric;
+    // one kinetic text layer plus its accent echoes (drawn first so they sit underneath)
+    function kineticPart(str, P, k0, n, size, pos, cell, tracking, name, light) {
+        var made = [];
+        for (var e = LY.echo.length; e >= 0; e--) {
+            var lag = e ? LY.echo[e - 1] : 0;
+            var L = jpText(str, size, e ? P.accent : P.color, tracking || 0, cell);
+            L.name = name + (e ? "_echo" + e : "");
+            lyricSpan(L, P);
+            tr(L, "ADBE Position").setValue(pos);
+            try { kineticText(L, P, k0, n, lag); } catch (eK) { }
+            if (e) { tr(L, "ADBE Opacity").setValue(e === 1 ? 55 : 28); } else { lyricLook(L, light); }
+            made.push(L);
+        }
+        return made;
+    }
     for (var li = 0; li < D.lyrics.length; li++) {
-        var P = D.lyrics[li], light = P.color[0] > 0.5, n, k0, j, q, part, T;
+        var P = D.lyrics[li], light = P.color[0] > 0.5, n, k0, j, part;
         if (P.mode === "v") {
-            n = 0;
-            for (j = 0; j < P.parts.length; j++) { n += P.parts[j].length; }
+            n = P.flags.length;
             var cell = P.size * 1.08;
-            var grid = shapeLayer(comp, "LYRIC_Grid_" + li);
-            lyricSpan(grid, P);
-            for (j = 0; j < P.parts.length; j++) {
-                part = P.parts[j];
-                var gx = P.x - j * P.size * LY.vGap;
-                for (q = 0; q < part.length; q++) {
-                    var gc = shapeGroup(grid);
-                    var rc = gc.addProperty("ADBE Vector Shape - Rect");
-                    rc.property("ADBE Vector Rect Size").setValue([cell, cell]);
-                    rc.property("ADBE Vector Rect Position").setValue([gx, P.y + (q + 0.5) * cell]);
-                    addStroke(gc, P.color, 1);
-                }
-            }
-            tr(grid, "ADBE Anchor Point").setValue([0, 0]);
-            tr(grid, "ADBE Position").setValue([0, 0]);
-            pieceFade(grid, P, 0.4, 0.3, 22);
+            if (P.box) { brackets(P, li); }
             k0 = 0;
             for (j = 0; j < P.parts.length; j++) {
                 part = P.parts[j];
-                T = jpText(vertical(part), P.size, P.color, 0, cell);
-                T.name = "LYRIC_" + li + "_" + part;
-                lyricSpan(T, P);
-                tr(T, "ADBE Position").setValue([P.x - j * P.size * LY.vGap, P.y + cell * 0.5 + P.size * 0.36]);
-                lyricChars(T, P, k0, part.length, n, 22);
-                lyricLook(T, light);
-                k0 += part.length;
+                kineticPart(vertical(part), P, k0, n, P.size,
+                    [P.x - j * P.size * LY.vGap, P.y + cell * 0.5 + P.size * 0.36], cell, 0, "LYRIC_" + li + "_" + part, light);
+                k0 += part.replace(/[\s　]/g, "").length;
             }
         } else if (P.mode === "h") {
             if (light) {
@@ -1027,35 +1252,36 @@
                 try { bm.property("ADBE Mask Feather").setValue([0, 120]); } catch (eB) { }
                 pieceFade(band, P, 0.3, 0.2, 45);
             }
-            n = P.text.length;
-            T = jpText(P.text, P.size, P.color, 0);
-            T.name = "LYRIC_" + li + "_" + P.text;
-            lyricSpan(T, P);
-            tr(T, "ADBE Position").setValue([P.x, P.y]);
-            lyricChars(T, P, 0, n, n, 18);
-            lyricLook(T, light);
-        } else {   // hit: key word huge, one character after another, the rest spaced out below
-            var big = P.key, sub = P.text.substring(P.key.length);
-            T = jpText(big, LY.hitBig, [1, 1, 1], 0);
-            T.name = "LYRIC_Hit_" + big;
-            lyricSpan(T, P);
-            tr(T, "ADBE Position").setValue([W / 2, 470 + LY.hitBig * 0.36]);
-            try {
-                var hs = textAnimator(T, [["ADBE Text Opacity", 0], ["ADBE Text Scale 3D", [135, 135, 100]]]);
-                hs.property("ADBE Text Percent Start").setValuesAtTimes([P.t0 - 0.05, P.t0 - 0.05 + 0.12 * big.length + 0.1], [0, 100]);
-            } catch (eH) { }
-            keys(tr(T, "ADBE Opacity"), [P.t1 - 0.3, P.t1], [100, 0], 0);
-            lyricLook(T, true);
-            var S = jpText(sub, LY.hitSub, [1, 1, 1], 350);
-            S.name = "LYRIC_Hit_" + sub;
-            lyricSpan(S, P);
-            tr(S, "ADBE Position").setValue([W / 2, 860]);
-            try {
-                var ss = textAnimator(S, [["ADBE Text Opacity", 0]]);
-                ss.property("ADBE Text Percent Start").setValuesAtTimes([P.t0 + 0.2, P.t0 + 0.2 + 0.05 * sub.length + 0.12], [0, 100]);
-            } catch (eS) { }
-            keys(tr(S, "ADBE Opacity"), [P.t1 - 0.3, P.t1], [100, 0], 0);
-            lyricLook(S, true);
+            kineticPart(P.text, P, 0, P.flags.length, P.size, [P.x, P.y], 0, 0, "LYRIC_" + li + "_" + P.text, light);
+        } else {   // hit: key word assembled from horizontal slices with an accent misregistration copy
+            var big = P.key, sub = P.text.substring(P.key.length), sz = LY.hitBig, S = 7, out = [P.t1 - 0.3, P.t1];
+            for (var c = 0; c < big.length; c++) {
+                var cx = W / 2 + (c - (big.length - 1) / 2) * sz, ti = P.t0 - 0.06 + c * 0.12, cy = 470 + sz * 0.36;
+                var A = jpText(big.charAt(c), sz, P.accent, 0);
+                A.name = "LYRIC_Hit_" + big.charAt(c) + "_accent";
+                lyricSpan(A, P);
+                keys(tr(A, "ADBE Position"), [ti + 0.08, ti + 0.38], [[cx + 326, cy + 16], [cx + 26, cy + 16]], 90);
+                keys(tr(A, "ADBE Opacity"), [ti + 0.08, ti + 0.18, out[0], out[1]], [0, 75, 75, 0], 0);
+                for (var i = 0; i < S; i++) {
+                    var T = jpText(big.charAt(c), sz, [1, 1, 1], 0);
+                    T.name = "LYRIC_Hit_" + big.charAt(c) + "_slice" + (i + 1);
+                    lyricSpan(T, P);
+                    var y0 = -0.86 * sz + i * sz / S, y1 = y0 + sz / S;
+                    if (i === 0) { y0 -= sz; }
+                    if (i === S - 1) { y1 += sz; }
+                    maskPoly(T, [[-sz, y0], [sz, y0], [sz, y1], [-sz, y1]]);
+                    var dx = ((i + c) % 2 ? 1 : -1) * (260 + 200 * ((P.seed * 7 + c * 10 + i) * 0.618 % 1)), tt = ti + i * 0.016;
+                    keys(tr(T, "ADBE Position"), [tt, tt + 0.26], [[cx + dx, cy], [cx, cy]], 90);
+                    keys(tr(T, "ADBE Opacity"), [tt, tt + 0.065, out[0], out[1]], [0, 100, 100, 0], 0);
+                    lyricLook(T, true);
+                }
+            }
+            // the rest spaced out below, each character tumbling in
+            var SP = {}, key;
+            for (key in P) { if (P.hasOwnProperty(key)) { SP[key] = P[key]; } }
+            SP.t0 = P.t0 + 0.30; SP.sung = SP.t0 + 0.035 * sub.length / 0.3; SP.style = "tumble";
+            SP.flags = ""; SP.first = true; SP.last = true; SP.color = [1, 1, 1];
+            kineticPart(sub, SP, 0, sub.length, LY.hitSub, [W / 2, 860], 0, 350, "LYRIC_Hit_" + sub, true);
         }
     }
 
