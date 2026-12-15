@@ -5,3 +5,4 @@ data/comments.json
 data/meta.json
 data/events.json
 *.tmp
+__pycache__/
