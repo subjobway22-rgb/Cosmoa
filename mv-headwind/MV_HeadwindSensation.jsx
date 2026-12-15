@@ -1,0 +1,732 @@
+﻿/*
+ * MV_HeadwindSensation.jsx
+ * After Effects 뮤직비디오 자동 생성 스크립트 (AE CC 2019 이상, 한국어/영어판 모두 동작)
+ *
+ * 사용법: AE > 파일(File) > 스크립트(Scripts) > 스크립트 파일 실행(Run Script File...) 에서 이 파일 선택.
+ *        이 파일 옆에 assets/ 폴더(song.mp3, chars/*.png)가 있어야 합니다.
+ *
+ * 이 파일은 tools/build_jsx.py 가 tools/timeline.py 의 데이터를 넣어 생성합니다.
+ * 타이밍/컷 구성을 바꾸려면 timeline.py 를 고치고 build_jsx.py 를 다시 실행하세요.
+ */
+(function () {
+    var D = {"bpm":84.99,"offset":0.235,"bar":2.823861630780092,"duration":219.38,"fps":24,"width":1920,"height":1080,"stepFps":12,"title":"HEADWIND SENSATION","titleSub":"an anime power ballad","frame":{"flat":{"height":780,"y":575,"slide":1100,"push":1.04},"face":{"region":0.15,"y0":520,"y1":505,"offx":170,"tilt":9,"push":1.07},"eye":{"region":0.06,"lift":0.012,"push":1.1},"duo":{"height":860,"y":560,"x0":360,"x1":320,"push":1.04},"lineup":{"height":850,"y":562,"rise":90,"gap":345,"push":1.035,"outro":0.92,"roll":2.5},"split":{"panels":5,"slant":110,"region":0.2},"pattern":{"cell":270,"icon":210,"speed":90,"face_r":0.07},"word":{"size":190,"tracking":250}},"chars":[{"id":"noir","file":"01_noir.png","no":"01","label":"NOIR","sub":"black lily","face":[0.52,0.115],"accent":[0.7255,0.6588,1.0]},{"id":"glasses","file":"02_glasses.png","no":"02","label":"AZURE","sub":"quiet sky","face":[0.45,0.115],"accent":[0.498,0.698,1.0]},{"id":"twintail","file":"03_twintail.png","no":"03","label":"CHERRY","sub":"first wind","face":[0.47,0.135],"accent":[1.0,0.5608,0.7529]},{"id":"fox","file":"04_fox.png","no":"04","label":"KITSUNE","sub":"white blossom","face":[0.49,0.145],"accent":[1.0,0.8235,0.9176]},{"id":"ribbon","file":"05_ribbon.png","no":"05","label":"SCARLET","sub":"red promise","face":[0.48,0.135],"accent":[1.0,0.251,0.3765]}],"sections":[{"name":"INTRO","t0":0.0,"t1":8.707,"top":[0.0784,0.0157,0.0392],"bottom":[0.1647,0.0392,0.0784],"intensity":0.2},{"name":"VERSE 1","t0":8.707,"t1":31.297,"top":[0.051,0.0627,0.1882],"bottom":[0.2275,0.2471,0.5608],"intensity":0.3},{"name":"PRE-CHORUS","t0":31.297,"t1":42.593,"top":[0.1098,0.051,0.1804],"bottom":[0.4784,0.1843,0.4784],"intensity":0.6},{"name":"CHORUS 1","t0":42.593,"t1":68.008,"top":[0.0706,0.0392,0.1412],"bottom":[0.3529,0.1647,0.6039],"intensity":1.0},{"name":"VERSE 2","t0":68.008,"t1":96.246,"top":[0.0392,0.0784,0.1255],"bottom":[0.1843,0.3725,0.4784],"intensity":0.35},{"name":"BREAK","t0":96.246,"t1":101.894,"top":[0.9569,0.949,1.0],"bottom":[0.8118,0.8392,1.0],"intensity":0.5},{"name":"CHORUS 2","t0":101.894,"t1":147.076,"top":[0.051,0.0314,0.1255],"bottom":[0.2314,0.1843,0.6902],"intensity":1.0},{"name":"BRIDGE","t0":147.076,"t1":158.371,"top":[0.0196,0.0275,0.0588],"bottom":[0.1137,0.1647,0.3529],"intensity":0.4},{"name":"FINAL","t0":158.371,"t1":212.025,"top":[0.102,0.0314,0.1255],"bottom":[0.6275,0.1882,0.4157],"intensity":1.0},{"name":"OUTRO","t0":212.025,"t1":219.38,"top":[0.0196,0.0118,0.0392],"bottom":[0.0,0.0,0.0],"intensity":0.25}],"shots":[{"type":"eye","chars":[0],"t0":0.0,"t1":3.059,"section":"INTRO","dir":-1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":[[0.1333,0.0157,0.0],[1.0,0.6902,0.4392]],"stepped":true},{"type":"hud","chars":[0,1,2,3,4],"t0":3.059,"t1":8.707,"section":"INTRO","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"flat","chars":[1],"t0":8.707,"t1":14.354,"section":"VERSE 1","dir":-1,"card":true,"flash":0.0,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":null,"stepped":true},{"type":"face","chars":[1],"t0":14.354,"t1":20.002,"section":"VERSE 1","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":null,"stepped":true},{"type":"flat","chars":[0],"t0":20.002,"t1":25.65,"section":"VERSE 1","dir":-1,"card":true,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":true},{"type":"face","chars":[0],"t0":25.65,"t1":31.297,"section":"VERSE 1","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":[[0.0706,0.0,0.1647],[0.902,0.7216,1.0]],"stepped":true},{"type":"flat","chars":[2],"t0":31.297,"t1":34.121,"section":"PRE-CHORUS","dir":-1,"card":true,"flash":0.6,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":true},{"type":"face","chars":[2],"t0":34.121,"t1":36.945,"section":"PRE-CHORUS","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":true},{"type":"flat","chars":[4],"t0":36.945,"t1":39.769,"section":"PRE-CHORUS","dir":-1,"card":true,"flash":0.0,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"word":"","tint":null,"stepped":true},{"type":"word","chars":[],"t0":39.769,"t1":42.593,"section":"PRE-CHORUS","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.0,0.0,0.0],"word":"HEADWIND","tint":null,"stepped":false},{"type":"lineup","chars":[0,1,2,3,4],"t0":42.593,"t1":48.241,"section":"CHORUS 1","dir":-1,"card":false,"flash":0.9,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"split","chars":[0,1,2,3,4],"t0":48.241,"t1":51.065,"section":"CHORUS 1","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"face","chars":[3],"t0":51.065,"t1":53.888,"section":"CHORUS 1","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":[[0.0,0.0941,0.149],[0.6824,0.9647,1.0]],"stepped":true},{"type":"face","chars":[4],"t0":53.888,"t1":56.712,"section":"CHORUS 1","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"word":"","tint":null,"stepped":true},{"type":"pattern","chars":[3],"t0":56.712,"t1":59.536,"section":"CHORUS 1","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":false},{"type":"duo","chars":[2,3],"t0":59.536,"t1":62.36,"section":"CHORUS 1","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":false},{"type":"face","chars":[0],"t0":62.36,"t1":65.184,"section":"CHORUS 1","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":[[0.0706,0.0,0.1647],[0.902,0.7216,1.0]],"stepped":true},{"type":"lineup","chars":[0,1,2,3,4],"t0":65.184,"t1":68.008,"section":"CHORUS 1","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"flat","chars":[3],"t0":68.008,"t1":73.655,"section":"VERSE 2","dir":-1,"card":true,"flash":0.6,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":true},{"type":"face","chars":[3],"t0":73.655,"t1":79.303,"section":"VERSE 2","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":true},{"type":"flat","chars":[4],"t0":79.303,"t1":84.951,"section":"VERSE 2","dir":-1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"word":"","tint":null,"stepped":true},{"type":"face","chars":[4],"t0":84.951,"t1":90.599,"section":"VERSE 2","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"word":"","tint":[[0.0,0.0941,0.149],[0.6824,0.9647,1.0]],"stepped":true},{"type":"duo","chars":[0,4],"t0":90.599,"t1":96.246,"section":"VERSE 2","dir":-1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"sil","chars":[0,1,2,3,4],"t0":96.246,"t1":101.894,"section":"BREAK","dir":1,"card":false,"flash":0.6,"mode":"dark","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"lineup","chars":[0,1,2,3,4],"t0":101.894,"t1":107.542,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.9,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"face","chars":[0],"t0":107.542,"t1":110.366,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":true},{"type":"face","chars":[1],"t0":110.366,"t1":113.189,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":[[0.0,0.0941,0.149],[0.6824,0.9647,1.0]],"stepped":true},{"type":"split","chars":[0,1,2,3,4],"t0":113.189,"t1":116.013,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"face","chars":[2],"t0":116.013,"t1":118.837,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":[[0.0706,0.0,0.1647],[0.902,0.7216,1.0]],"stepped":true},{"type":"face","chars":[3],"t0":118.837,"t1":121.661,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":true},{"type":"pattern","chars":[0],"t0":121.661,"t1":124.485,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"flat","chars":[1],"t0":124.485,"t1":127.309,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":null,"stepped":true},{"type":"flat","chars":[2],"t0":127.309,"t1":130.133,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":true},{"type":"duo","chars":[1,0],"t0":130.133,"t1":135.78,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":null,"stepped":false},{"type":"duo","chars":[2,4],"t0":135.78,"t1":141.428,"section":"CHORUS 2","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":false},{"type":"lineup","chars":[0,1,2,3,4],"t0":141.428,"t1":147.076,"section":"CHORUS 2","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"word","chars":[],"t0":147.076,"t1":149.9,"section":"BRIDGE","dir":-1,"card":false,"flash":0.6,"mode":"","fadeout":false,"flat":[0.0,0.0,0.0],"word":"SENSATION","tint":null,"stepped":false},{"type":"flat","chars":[3],"t0":149.9,"t1":152.724,"section":"BRIDGE","dir":1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":true},{"type":"face","chars":[3],"t0":152.724,"t1":158.371,"section":"BRIDGE","dir":-1,"card":false,"flash":0.0,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":[[0.0,0.0235,0.1647],[0.6235,0.7529,1.0]],"stepped":true},{"type":"lineup","chars":[0,1,2,3,4],"t0":158.371,"t1":166.843,"section":"FINAL","dir":1,"card":false,"flash":0.9,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"split","chars":[0,1,2,3,4],"t0":166.843,"t1":169.667,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"face","chars":[4],"t0":169.667,"t1":172.491,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"word":"","tint":null,"stepped":true},{"type":"face","chars":[0],"t0":172.491,"t1":175.314,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":[[0.0,0.102,0.0471],[0.8392,1.0,0.6039]],"stepped":true},{"type":"face","chars":[2],"t0":175.314,"t1":178.138,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":true},{"type":"face","chars":[1],"t0":178.138,"t1":180.962,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":[[0.0,0.0941,0.149],[0.6824,0.9647,1.0]],"stepped":true},{"type":"face","chars":[3],"t0":180.962,"t1":183.786,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":true},{"type":"pattern","chars":[4],"t0":183.786,"t1":186.61,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.1647,0.5451,0.8157],"word":"","tint":null,"stepped":false},{"type":"flat","chars":[0],"t0":186.61,"t1":189.434,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":true},{"type":"flat","chars":[1],"t0":189.434,"t1":192.258,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.0431,0.0588,0.5255],"word":"","tint":null,"stepped":true},{"type":"flat","chars":[2],"t0":192.258,"t1":195.081,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.3569,0.1373,0.6588],"word":"","tint":null,"stepped":true},{"type":"duo","chars":[3,4],"t0":195.081,"t1":200.729,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.7608,0.3922,0.3765],"word":"","tint":null,"stepped":false},{"type":"duo","chars":[0,1],"t0":200.729,"t1":206.377,"section":"FINAL","dir":1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"lineup","chars":[0,1,2,3,4],"t0":206.377,"t1":212.025,"section":"FINAL","dir":-1,"card":false,"flash":0.4,"mode":"","fadeout":false,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false},{"type":"sil","chars":[0,1,2,3,4],"t0":212.025,"t1":219.38,"section":"OUTRO","dir":1,"card":false,"flash":0.6,"mode":"glitter","fadeout":true,"flat":[0.6588,0.1569,0.3686],"word":"","tint":null,"stepped":false}],"glitch":[[0.0,0.9,0.25],[39.769,0.6,0.25],[42.593,0.9,0.25],[48.241,0.6,0.25],[51.065,0.6,0.25],[53.888,0.6,0.25],[56.712,0.6,0.25],[59.536,0.6,0.25],[62.36,0.6,0.25],[65.184,0.6,0.25],[101.894,0.9,0.25],[107.542,0.6,0.25],[110.366,0.6,0.25],[113.189,0.6,0.25],[116.013,0.6,0.25],[118.837,0.6,0.25],[121.661,0.6,0.25],[124.485,0.6,0.25],[127.309,0.6,0.25],[130.133,0.6,0.25],[135.78,0.6,0.25],[141.428,0.6,0.25],[147.076,0.9,0.25],[158.371,0.9,0.25],[166.843,0.6,0.25],[169.667,0.6,0.25],[172.491,0.6,0.25],[175.314,0.6,0.25],[178.138,0.6,0.25],[180.962,0.6,0.25],[183.786,0.6,0.25],[186.61,0.6,0.25],[189.434,0.6,0.25],[192.258,0.6,0.25],[195.081,0.6,0.25],[200.729,0.6,0.25],[206.377,0.6,0.25]],"invert":[42.593,101.894,158.371]};
+
+    // ------------------------------------------------------------------ setup
+    var ROOT = File($.fileName).parent;
+    var ASSETS = new Folder(ROOT.fsName + "/assets");
+    if (!ASSETS.exists) {
+        ASSETS = Folder.selectDialog("assets 폴더(song.mp3, chars 폴더가 있는 곳)를 선택하세요");
+        if (!ASSETS) { return; }
+    }
+    var W = D.width, H = D.height, FPS = D.fps, DUR = D.duration;
+    var FR = 1 / FPS;
+
+    if (!app.project) { app.newProject(); }
+    var proj = app.project;
+    app.beginUndoGroup("Build MV - " + D.title);
+
+    var bin = proj.items.addFolder("MV_" + D.title.replace(/ /g, "_"));
+
+    function imp(path) {
+        var f = new File(path);
+        if (!f.exists) { throw new Error("파일이 없습니다: " + path); }
+        var it = proj.importFile(new ImportOptions(f));
+        it.parentFolder = bin;
+        return it;
+    }
+
+    // ---------------------------------------------------------------- helpers
+    function rgba(c) { return [c[0], c[1], c[2], 1]; }
+
+    // locale independent: find the n-th parameter of an effect by value type
+    function nthParam(fx, kind, n) {
+        var want;
+        if (kind === "color") { want = [PropertyValueType.COLOR]; }
+        else if (kind === "1d") { want = [PropertyValueType.OneD]; }
+        else { want = [PropertyValueType.TwoD, PropertyValueType.TwoD_SPATIAL]; }
+        var hit = 0;
+        for (var i = 1; i <= fx.numProperties; i++) {
+            var p = fx.property(i);
+            var t;
+            try { t = p.propertyValueType; } catch (e) { continue; }
+            for (var j = 0; j < want.length; j++) {
+                if (t === want[j]) {
+                    if (hit === n) { return p; }
+                    hit++;
+                }
+            }
+        }
+        return null;
+    }
+    function setParam(fx, kind, n, v) {
+        var p = nthParam(fx, kind, n);
+        if (!p) { return null; }
+        try { p.setValue(v); } catch (e) { }
+        return p;
+    }
+
+    function dims(prop) {
+        var t = prop.propertyValueType;
+        if (t === PropertyValueType.TwoD_SPATIAL || t === PropertyValueType.ThreeD_SPATIAL) { return 1; }
+        if (t === PropertyValueType.TwoD) { return 2; }
+        if (t === PropertyValueType.ThreeD) { return 3; }
+        if (t === PropertyValueType.COLOR) { return 4; }
+        return 1;
+    }
+    function easeAll(prop, infl) {
+        // try the expected dimension count first, then the others (2D-layer scale differs by version)
+        var tries = [dims(prop), 1, 2, 3];
+        for (var k = 1; k <= prop.numKeys; k++) {
+            for (var t = 0; t < tries.length; t++) {
+                var a = [];
+                for (var i = 0; i < tries[t]; i++) { a.push(new KeyframeEase(0, infl || 70)); }
+                try { prop.setTemporalEaseAtKey(k, a, a); break; } catch (e) { }
+            }
+        }
+    }
+    function keys(prop, times, values, ease) {
+        prop.setValuesAtTimes(times, values);
+        if (ease) { easeAll(prop, ease); }
+    }
+    function tr(layer, name) {
+        return layer.property("ADBE Transform Group").property(name);
+    }
+    function marker(layer, t, text) {
+        layer.property("ADBE Marker").setValueAtTime(t, new MarkerValue(text));
+    }
+    function shapeLayer(comp, name) {
+        var l = comp.layers.addShape();
+        l.name = name;
+        return l;
+    }
+    function shapeGroup(l) {
+        var g = l.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group");
+        return g.property("ADBE Vectors Group");
+    }
+    function addFill(contents, c) {
+        var f = contents.addProperty("ADBE Vector Graphic - Fill");
+        f.property("ADBE Vector Fill Color").setValue(rgba(c));
+        return f;
+    }
+    function blur(layer, amount) {
+        var fx = layer.property("ADBE Effect Parade").addProperty("ADBE Gaussian Blur 2");
+        setParam(fx, "1d", 0, amount);
+        return fx;
+    }
+    function textLayer(comp, str, size, color, tracking, just) {
+        var l = comp.layers.addText(str);
+        var sp = l.property("ADBE Text Properties").property("ADBE Text Document");
+        var td = sp.value;
+        try { td.resetCharStyle(); } catch (e) { }
+        td.fontSize = size;
+        td.applyFill = true;
+        td.fillColor = [color[0], color[1], color[2]];
+        td.applyStroke = false;
+        td.tracking = tracking || 0;
+        try { td.font = "Arial-BoldMT"; } catch (e2) { }
+        td.justification = just || ParagraphJustification.CENTER_JUSTIFY;
+        sp.setValue(td);
+        return l;
+    }
+
+    // ------------------------------------------------------------- footage
+    var song = imp(ASSETS.fsName + "/song.mp3");
+    var foot = [];
+    for (var ci = 0; ci < D.chars.length; ci++) {
+        foot.push(imp(ASSETS.fsName + "/chars/" + D.chars[ci].file));
+    }
+
+    // ---------------------------------------------------------------- comp
+    var compName = "MV_Main";
+    var comp = proj.items.addComp(compName, W, H, 1, DUR, FPS);
+    comp.parentFolder = bin;
+    comp.bgColor = [0, 0, 0];
+
+    // NOTE: new layers are added on top, so build from the bottom of the stack up.
+
+    // audio
+    var audio = comp.layers.add(song);
+    audio.name = "AUDIO";
+    for (var bi = 0; D.offset + bi * D.bar < DUR; bi++) {
+        marker(audio, D.offset + bi * D.bar, "" + (bi + 1));
+    }
+
+    // control null: BeatPulse (per beat decay) + Intensity (per section)
+    var ctrl = comp.layers.addNull(DUR);
+    ctrl.name = "CTRL";
+    ctrl.enabled = false;
+    var fxp = ctrl.property("ADBE Effect Parade");
+    var sBeat = fxp.addProperty("ADBE Slider Control");
+    sBeat.name = "BeatPulse";
+    sBeat.property(1).expression =
+        "var bpm=" + D.bpm + ", off=" + D.offset + ";\n" +
+        "var b=(time-off)*bpm/60;\n" +
+        "b<0 ? 0 : Math.exp(-(b-Math.floor(b))*5);";
+    var sInt = fxp.addProperty("ADBE Slider Control");
+    sInt.name = "Intensity";
+    var it = [], iv = [];
+    for (var si = 0; si < D.sections.length; si++) {
+        it.push(D.sections[si].t0);
+        iv.push(D.sections[si].intensity);
+        marker(ctrl, D.sections[si].t0, D.sections[si].name);
+    }
+    var ip = sInt.property(1);
+    ip.setValuesAtTimes(it, iv);
+    for (var k = 1; k <= ip.numKeys; k++) { ip.setInterpolationTypeAtKey(k, KeyframeInterpolationType.HOLD); }
+
+    var CTRL = 'thisComp.layer("CTRL")';
+    var EXP_PULSE_SCALE =
+        "var c=" + CTRL + "; var p=c.effect(\"BeatPulse\")(1)*c.effect(\"Intensity\")(1);\n" +
+        "mul(value, 1+0.035*p);";
+    var EXP_SHAKE =
+        "var c=" + CTRL + "; var I=c.effect(\"Intensity\")(1); var p=c.effect(\"BeatPulse\")(1)*I*I;\n" +
+        "add(value, [Math.sin(time*93)*7*p, Math.cos(time*71)*7*p]);";
+
+    // background gradient
+    var bg = comp.layers.addSolid([0, 0, 0], "BG_Gradient", W, H, 1, DUR);
+    var ramp = bg.property("ADBE Effect Parade").addProperty("ADBE Ramp");
+    setParam(ramp, "2d", 0, [W / 2, 0]);
+    setParam(ramp, "2d", 1, [W / 2, H]);
+    var cTop = nthParam(ramp, "color", 0), cBot = nthParam(ramp, "color", 1);
+    var tt = [], vt = [], vb = [];
+    for (si = 0; si < D.sections.length; si++) {
+        var S = D.sections[si];
+        if (si > 0) {
+            var P = D.sections[si - 1];
+            tt.push(S.t0 - 0.15); vt.push(rgba(P.top)); vb.push(rgba(P.bottom));
+            tt.push(S.t0 + 0.45); vt.push(rgba(S.top)); vb.push(rgba(S.bottom));
+        } else {
+            tt.push(0); vt.push(rgba(S.top)); vb.push(rgba(S.bottom));
+        }
+    }
+    if (cTop && cBot) { cTop.setValuesAtTimes(tt, vt); cBot.setValuesAtTimes(tt, vb); }
+
+    // light leaks (soft coloured blobs, screen blend)
+    var leakCols = [[1, 0.48, 0.71], [1, 0.81, 0.44], [0.48, 0.66, 1]];
+    for (var li = 0; li < leakCols.length; li++) {
+        var lk = shapeLayer(comp, "FX_LightLeak_" + (li + 1));
+        var lc = shapeGroup(lk);
+        lc.addProperty("ADBE Vector Shape - Ellipse").property("ADBE Vector Ellipse Size").setValue([1100, 900]);
+        addFill(lc, leakCols[li]);
+        blur(lk, 260);
+        lk.blendingMode = BlendingMode.SCREEN;
+        tr(lk, "ADBE Position").expression =
+            "[" + W / 2 + "+Math.sin(time*0.11+" + li * 2.1 + ")*700, " + H / 2 + "+Math.cos(time*0.09+" + li * 1.3 + ")*380];";
+        tr(lk, "ADBE Opacity").expression =
+            "var I=" + CTRL + ".effect(\"Intensity\")(1); 20+50*I;";
+    }
+
+    // light rays (chorus only)
+    var rays = shapeLayer(comp, "FX_LightRays");
+    var rc = shapeGroup(rays);
+    var rect = rc.addProperty("ADBE Vector Shape - Rect");
+    rect.property("ADBE Vector Rect Size").setValue([110, 1700]);
+    rect.property("ADBE Vector Rect Position").setValue([0, -850]);
+    addFill(rc, [1, 1, 1]);
+    var rep = rc.addProperty("ADBE Vector Filter - Repeater");
+    rep.property("ADBE Vector Repeater Copies").setValue(16);
+    var rept = rep.property("ADBE Vector Repeater Transform");
+    try { rept.property("ADBE Vector Repeater Position").setValue([0, 0]); } catch (e3) { }
+    rept.property("ADBE Vector Repeater Rotation").setValue(22.5);
+    blur(rays, 45);
+    rays.blendingMode = BlendingMode.ADD;
+    tr(rays, "ADBE Position").setValue([W / 2, H * 0.36]);
+    tr(rays, "ADBE Rotate Z").expression = "time*6;";
+    tr(rays, "ADBE Opacity").expression =
+        "var I=" + CTRL + ".effect(\"Intensity\")(1); Math.max(0,(I-0.5)/0.5)*16;";
+
+    // particles (precomp, used twice: behind and in front of the characters)
+    var pc = proj.items.addComp("FX_Particles", W, H, 1, DUR + 60, FPS);
+    pc.parentFolder = bin;
+    var pcols = [[1, 1, 1], [1, 0.75, 0.88], [1, 0.9, 0.65]];
+    for (var pi = 0; pi < 70; pi++) {
+        var dot = shapeLayer(pc, "dot_" + (pi + 1));
+        var dc = shapeGroup(dot);
+        dc.addProperty("ADBE Vector Shape - Ellipse").property("ADBE Vector Ellipse Size").setValue([12, 12]);
+        addFill(dc, pcols[pi % 3]);
+        tr(dot, "ADBE Position").expression =
+            "seedRandom(index,true);\n" +
+            "var x0=random(0,thisComp.width), sp=random(25,110), ph=random(0,2000), amp=random(10,70), fr=random(0.2,0.8);\n" +
+            "var span=thisComp.height+200;\n" +
+            "var y=thisComp.height+100-((time*sp+ph)%span);\n" +
+            "[x0+Math.sin(time*fr+index)*amp, y];";
+        tr(dot, "ADBE Scale").expression = "seedRandom(index,true); var s=random(25,160); [s,s];";
+        tr(dot, "ADBE Opacity").expression =
+            "seedRandom(index,true); var b=random(35,100), f=random(1,4); b*(0.55+0.45*Math.sin(time*f+index));";
+    }
+    var pBack = comp.layers.add(pc);
+    pBack.name = "FX_Particles_Back";
+    pBack.blendingMode = BlendingMode.ADD;
+    tr(pBack, "ADBE Opacity").expression = "var I=" + CTRL + ".effect(\"Intensity\")(1); 35+65*I;";
+
+    // ---------------------------------------------------------- characters
+    var STEP = "posterizeTime(" + D.stepFps + ");\n";
+    var EXP_STEP_JITTER =
+        STEP + "var c=" + CTRL + "; var I=c.effect(\"Intensity\")(1); var p=c.effect(\"BeatPulse\")(1)*I*I;\n" +
+        "seedRandom(index*31+Math.floor(time*" + D.stepFps + "),true);\n" +
+        "add(value, [Math.sin(time*93)*7*p+random(-3,3), Math.cos(time*71)*7*p+random(-3,3)]);";
+
+    // opts: stepped (anime "on twos" motion), plain (no pulse/shake: used for masked panels)
+    function charLayer(ci, t0, t1, opts) {
+        opts = opts || {};
+        var c = D.chars[ci];
+        var L = comp.layers.add(foot[ci]);
+        L.name = c.no + "_" + c.label;
+        L.inPoint = t0;
+        L.outPoint = t1;
+        // soft coloured rim glow (Drop Shadow with distance 0)
+        var ds = L.property("ADBE Effect Parade").addProperty("ADBE Drop Shadow");
+        setParam(ds, "color", 0, rgba(c.accent));
+        var op = nthParam(ds, "1d", 0);
+        if (op) { try { op.setValue(190); } catch (e) { try { op.setValue(75); } catch (e2) { } } }
+        setParam(ds, "1d", 2, 0);     // distance
+        setParam(ds, "1d", 3, 70);    // softness
+        if (!opts.plain) {
+            tr(L, "ADBE Scale").expression = (opts.stepped ? STEP : "") + EXP_PULSE_SCALE;
+            tr(L, "ADBE Position").expression = opts.stepped ? EXP_STEP_JITTER : EXP_SHAKE;
+            if (opts.stepped) { tr(L, "ADBE Rotate Z").expression = STEP + "value;"; }
+        }
+        return L;
+    }
+    function place(L, anchor, t0, t1, p0, p1, s0, s1) {
+        tr(L, "ADBE Anchor Point").setValue(anchor);
+        keys(tr(L, "ADBE Position"), [t0, t1], [p0, p1], 40);
+        keys(tr(L, "ADBE Scale"), [t0, t1], [[s0, s0], [s1, s1]], 40);
+    }
+    function fadeIn(L, t0, dur) {
+        keys(tr(L, "ADBE Opacity"), [t0, t0 + dur], [0, 100], 0);
+    }
+    function silhouette(L, col, glitter) {
+        var f = L.property("ADBE Effect Parade").addProperty("ADBE Fill");
+        setParam(f, "color", 0, rgba(col));
+        try { f.moveTo(1); } catch (e) { }   // fill first, rim glow after
+        if (glitter) {
+            var nz = L.property("ADBE Effect Parade").addProperty("ADBE Noise");
+            setParam(nz, "1d", 0, 45);
+            try { nz.moveTo(2); } catch (e2) { }
+        }
+    }
+    function solid(col, name, t0, t1, w, h) {
+        var s = comp.layers.addSolid([col[0], col[1], col[2]], name, w || W, h || H, 1, DUR);
+        s.inPoint = t0; s.outPoint = t1;
+        return s;
+    }
+    function adjustment(name, t0, t1, h) {
+        var a = solid([1, 1, 1], name, t0, t1, W, h || H);
+        a.adjustmentLayer = true;
+        return a;
+    }
+    // screen point -> layer point for a layer at pos/scale%/anchor (no rotation)
+    function toLayer(pt, anchor, pos, sc) {
+        return [(pt[0] - pos[0]) / (sc / 100) + anchor[0], (pt[1] - pos[1]) / (sc / 100) + anchor[1]];
+    }
+    function maskPoly(L, pts) {
+        var m = L.property("ADBE Mask Parade").addProperty("ADBE Mask Atom");
+        var sh = new Shape();
+        sh.vertices = pts; sh.closed = true;
+        m.property("ADBE Mask Shape").setValue(sh);
+        return m;
+    }
+    function maskEllipse(L, c, r) {
+        var kk = 0.5523, m = L.property("ADBE Mask Parade").addProperty("ADBE Mask Atom");
+        var sh = new Shape();
+        sh.vertices = [[c[0], c[1] - r], [c[0] + r, c[1]], [c[0], c[1] + r], [c[0] - r, c[1]]];
+        sh.inTangents = [[-kk * r, 0], [0, -kk * r], [kk * r, 0], [0, kk * r]];
+        sh.outTangents = [[kk * r, 0], [0, kk * r], [-kk * r, 0], [0, -kk * r]];
+        sh.closed = true;
+        m.property("ADBE Mask Shape").setValue(sh);
+        return m;
+    }
+    function shapePath(contents, pts, closed) {
+        var g = contents.addProperty("ADBE Vector Shape - Group");
+        var sh = new Shape();
+        sh.vertices = pts; sh.closed = !!closed;
+        g.property("ADBE Vector Shape").setValue(sh);
+        return g;
+    }
+    function addStroke(contents, col, width) {
+        var s = contents.addProperty("ADBE Vector Graphic - Stroke");
+        s.property("ADBE Vector Stroke Color").setValue(rgba(col));
+        s.property("ADBE Vector Stroke Width").setValue(width);
+        return s;
+    }
+    // world (comp) point -> child position under a parent null at pos with anchor
+    function underParent(nl, pt) {
+        var pp = tr(nl, "ADBE Position").value, pa = tr(nl, "ADBE Anchor Point").value;
+        return [pt[0] - pp[0] + pa[0], pt[1] - pp[1] + pa[1]];
+    }
+    function groupNull(name, t0, t1) {
+        var nl = comp.layers.addNull(DUR);
+        nl.name = name;
+        nl.inPoint = t0; nl.outPoint = t1;
+        tr(nl, "ADBE Position").setValue([W / 2, H / 2]);
+        return nl;
+    }
+    function faceAnchor(ci, lift) {
+        var f = D.chars[ci].face, w = foot[ci].width, h = foot[ci].height;
+        return [f[0] * w, (f[1] - (lift || 0)) * h];
+    }
+    function tintLayers(s) {
+        var a = adjustment("TINT_" + s.section, s.t0, s.t1);
+        var tf = a.property("ADBE Effect Parade").addProperty("ADBE Tint");
+        setParam(tf, "color", 0, rgba(s.tint[0]));
+        setParam(tf, "color", 1, rgba(s.tint[1]));
+        var sl = shapeLayer(comp, "SCANLINES");
+        sl.inPoint = s.t0; sl.outPoint = s.t1;
+        var sc = shapeGroup(sl);
+        sc.addProperty("ADBE Vector Shape - Rect").property("ADBE Vector Rect Size").setValue([W + 40, 2]);
+        addFill(sc, [0, 0, 0]);
+        var rp = sc.addProperty("ADBE Vector Filter - Repeater");
+        rp.property("ADBE Vector Repeater Copies").setValue(Math.ceil(H / 6) + 2);
+        rp.property("ADBE Vector Repeater Transform").property("ADBE Vector Repeater Position").setValue([0, 6]);
+        tr(sl, "ADBE Position").setValue([W / 2, 0]);
+        tr(sl, "ADBE Opacity").setValue(22);
+    }
+
+    // pattern precomps (one per character, built on first use)
+    var patternComps = {};
+    function patternComp(ci, col) {
+        if (patternComps[ci]) { return patternComps[ci]; }
+        var P = D.frame.pattern, c = D.chars[ci];
+        var pcmp = proj.items.addComp("PAT_" + c.label, W, H, 1, DUR, FPS);
+        pcmp.parentFolder = bin;
+        pcmp.layers.addSolid([col[0], col[1], col[2]], "PAT_BG", W, H, 1, DUR);
+        var nl = pcmp.layers.addNull(DUR);
+        nl.name = "SCROLL";
+        var na = tr(nl, "ADBE Anchor Point").value;
+        tr(nl, "ADBE Position").setValue([0, 0]);
+        tr(nl, "ADBE Position").expression =
+            "var c=" + P.cell + ", v=" + P.speed + "; [(time*v)%c, (time*v)%(2*c)];";
+        var w = foot[ci].width, h = foot[ci].height, r = P.face_r * h;
+        var anc = faceAnchor(ci), sc = P.icon / (2 * r) * 100;
+        for (var row = -2; row <= Math.ceil(H / P.cell); row++) {
+            for (var col2 = -1; col2 <= Math.ceil(W / P.cell); col2++) {
+                var L = pcmp.layers.add(foot[ci]);
+                L.parent = nl;
+                maskEllipse(L, anc, r);
+                tr(L, "ADBE Anchor Point").setValue(anc);
+                var x = col2 * P.cell + (Math.abs(row) % 2) * P.cell / 2 + P.cell / 2;
+                var y = row * P.cell + P.cell / 2;
+                tr(L, "ADBE Position").setValue([x + na[0], y + na[1]]);
+                tr(L, "ADBE Scale").setValue([sc, sc]);
+            }
+        }
+        patternComps[ci] = pcmp;
+        return pcmp;
+    }
+
+    var SILCOL = { dark: [0.1, 0.08, 0.25], glitter: [0.48, 0.36, 1] };
+    var RED = [1, 0.19, 0.28];
+
+    for (var sh = 0; sh < D.shots.length; sh++) {
+        var s = D.shots[sh], t0 = s.t0, t1 = s.t1, dir = s.dir;
+        var i, c, L, w, h, sc, F;
+        if (s.type === "eye") {
+            F = D.frame.eye; c = s.chars[0];
+            L = charLayer(c, t0, t1, { stepped: true }); h = foot[c].height;
+            sc = H / (F.region * h) * 100;
+            place(L, faceAnchor(c, F.lift), t0, t1, [W / 2, H / 2], [W / 2, H / 2 - 10], sc, sc * F.push);
+            keys(tr(L, "ADBE Rotate Z"), [t0, t1], [-3 * dir, 2 * dir], 40);
+        } else if (s.type === "hud") {
+            var mid = t0 + (t1 - t0) / 2;
+            solid([0.08, 0.015, 0.03], "HUD_BG", t0, t1);
+            var rings = [[520, 4, 0, 14], [700, 3, 1, -9], [900, 6, 0, 5], [1240, 2, 1, -4]];
+            for (i = 0; i < rings.length; i++) {
+                var rl = shapeLayer(comp, "HUD_Ring_" + (i + 1));
+                rl.inPoint = t0; rl.outPoint = t1;
+                var rcn = shapeGroup(rl);
+                rcn.addProperty("ADBE Vector Shape - Ellipse").property("ADBE Vector Ellipse Size").setValue([rings[i][0], rings[i][0]]);
+                var st = addStroke(rcn, RED, rings[i][1]);
+                if (rings[i][2]) {
+                    try {
+                        var dsh = st.property("ADBE Vector Stroke Dashes");
+                        dsh.addProperty("ADBE Vector Stroke Dash 1").setValue(60);
+                        dsh.addProperty("ADBE Vector Stroke Gap 1").setValue(24);
+                    } catch (eD) { }
+                }
+                tr(rl, "ADBE Position").setValue([W / 2, H / 2]);
+                tr(rl, "ADBE Rotate Z").expression = "time*" + rings[i][3] + ";";
+                keys(tr(rl, "ADBE Scale"), [t0 + i * 0.1, t0 + i * 0.1 + 0.8], [[60, 60], [100, 100]], 70);
+                keys(tr(rl, "ADBE Opacity"), [t0 + i * 0.1, t0 + i * 0.1 + 0.3], [0, 90], 0);
+                rl.property("ADBE Effect Parade").addProperty("ADBE Glo2");
+            }
+            var ht = textLayer(comp, D.title, 96, [1, 0.85, 0.87], 220);
+            ht.name = "HUD_TITLE"; ht.inPoint = t0 + 0.5; ht.outPoint = mid;
+            tr(ht, "ADBE Position").setValue([W / 2, H / 2 + 30]);
+            keys(tr(ht, "ADBE Opacity"), [t0 + 0.5, t0 + 0.5 + 2 * FR, t0 + 0.5 + 4 * FR, t0 + 0.5 + 6 * FR], [0, 100, 25, 100], 0);
+            ht.property("ADBE Effect Parade").addProperty("ADBE Glo2");
+            var names = [];
+            for (i = 0; i < D.chars.length; i++) { names.push(D.chars[i].label); }
+            var nt = textLayer(comp, "STARRING\r" + names.join("\r"), 34, [1, 0.8, 0.82], 320);
+            nt.name = "HUD_NAMES"; nt.inPoint = mid; nt.outPoint = t1;
+            tr(nt, "ADBE Position").setValue([W / 2, 420]);
+            keys(tr(nt, "ADBE Opacity"), [mid, mid + 2 * FR, mid + 4 * FR, mid + 6 * FR], [0, 100, 25, 100], 0);
+            var icons = [[W / 2, 215], [560, 430], [560, 790], [1360, 430], [1360, 790]];
+            for (i = 0; i < 5; i++) {
+                c = s.chars[i];
+                L = charLayer(c, mid + i * 0.08, t1, { plain: true });
+                h = foot[c].height;
+                var fa = faceAnchor(c), half = 0.075 * h;
+                maskPoly(L, [[fa[0] - half, fa[1] - half], [fa[0] + half, fa[1] - half], [fa[0] + half, fa[1] + half], [fa[0] - half, fa[1] + half]]);
+                var tfx = L.property("ADBE Effect Parade").addProperty("ADBE Tint");
+                setParam(tfx, "color", 0, [0.12, 0, 0.02, 1]);
+                setParam(tfx, "color", 1, [1, 0.42, 0.46, 1]);
+                sc = 190 / (2 * half) * 100;
+                tr(L, "ADBE Anchor Point").setValue(fa);
+                tr(L, "ADBE Position").setValue(icons[i]);
+                tr(L, "ADBE Scale").setValue([sc, sc]);
+                fadeIn(L, mid + i * 0.08, 3 * FR);
+                var fr = shapeLayer(comp, "HUD_Frame_" + (i + 1));
+                fr.inPoint = mid + i * 0.08; fr.outPoint = t1;
+                var fc = shapeGroup(fr);
+                fc.addProperty("ADBE Vector Shape - Rect").property("ADBE Vector Rect Size").setValue([206, 206]);
+                addStroke(fc, RED, 4);
+                tr(fr, "ADBE Position").setValue(icons[i]);
+            }
+        } else if (s.type === "flat") {
+            F = D.frame.flat; c = s.chars[0];
+            solid(s.flat, "FLAT_" + D.chars[c].label, t0, t1);
+            L = charLayer(c, t0, t1, { stepped: true }); w = foot[c].width; h = foot[c].height;
+            sc = F.height / h * 100;
+            tr(L, "ADBE Anchor Point").setValue([w / 2, h / 2]);
+            keys(tr(L, "ADBE Position"), [t0, t0 + 0.5, t1], [[W / 2 + dir * F.slide, F.y], [W / 2 + dir * 40, F.y], [W / 2 - dir * 40, F.y]], 60);
+            keys(tr(L, "ADBE Scale"), [t0, t1], [[sc, sc], [sc * F.push, sc * F.push]], 40);
+        } else if (s.type === "face") {
+            F = D.frame.face; c = s.chars[0];
+            L = charLayer(c, t0, t1, { stepped: true }); h = foot[c].height;
+            sc = H / (F.region * h) * 100;
+            place(L, faceAnchor(c), t0, t1, [W / 2 + dir * F.offx, F.y0], [W / 2 + dir * (F.offx - 40), F.y1], sc, sc * F.push);
+            keys(tr(L, "ADBE Rotate Z"), [t0, t1], [dir * F.tilt, dir * (F.tilt - 3)], 40);
+            fadeIn(L, t0, 2 * FR);
+        } else if (s.type === "duo") {
+            F = D.frame.duo;
+            for (i = 0; i < 2; i++) {
+                c = s.chars[i];
+                L = charLayer(c, t0, t1); w = foot[c].width; h = foot[c].height;
+                sc = F.height / h * 100;
+                var sx = i === 0 ? -1 : 1;
+                place(L, [w / 2, h / 2], t0, t1, [W / 2 + sx * F.x0, F.y], [W / 2 + sx * F.x1, F.y], sc, sc * F.push);
+                fadeIn(L, t0 + i * 0.08, 0.2);
+            }
+        } else if (s.type === "split") {
+            F = D.frame.split;
+            var pw = W / F.panels;
+            var bx = function (k, top) {
+                if (k === 0) { return -300; }
+                if (k === F.panels) { return W + 300; }
+                return k * pw + (top ? F.slant / 2 : -F.slant / 2);
+            };
+            for (i = 0; i < F.panels; i++) {
+                c = s.chars[i % s.chars.length];
+                L = charLayer(c, t0, t1, { plain: true }); h = foot[c].height;
+                sc = H / (F.region * h) * 100;
+                var fa2 = faceAnchor(c), fin = [(i + 0.5) * pw, H * 0.48], d0 = t0 + i * 0.05;
+                var poly = [[bx(i, 1), -10], [bx(i + 1, 1), -10], [bx(i + 1, 0), H + 10], [bx(i, 0), H + 10]];
+                var lp = [];
+                for (var q = 0; q < 4; q++) { lp.push(toLayer(poly[q], fa2, fin, sc)); }
+                maskPoly(L, lp);
+                tr(L, "ADBE Anchor Point").setValue(fa2);
+                tr(L, "ADBE Scale").setValue([sc, sc]);
+                keys(tr(L, "ADBE Position"), [d0, d0 + 0.35], [[fin[0], fin[1] + (i % 2 ? -H : H)], fin], 75);
+            }
+            var dv = shapeLayer(comp, "SPLIT_Dividers");
+            dv.inPoint = t0 + 0.35; dv.outPoint = t1;
+            for (i = 1; i < F.panels; i++) {
+                var dcn = shapeGroup(dv);
+                shapePath(dcn, [[bx(i, 1), -20], [bx(i, 0), H + 20]], false);
+                addStroke(dcn, [1, 1, 1], 10);
+            }
+            tr(dv, "ADBE Anchor Point").setValue([0, 0]);
+            tr(dv, "ADBE Position").setValue([0, 0]);
+        } else if (s.type === "pattern") {
+            c = s.chars[0];
+            var pl = comp.layers.add(patternComp(c, s.flat));
+            pl.name = "PATTERN_" + D.chars[c].label;
+            pl.inPoint = t0; pl.outPoint = t1;
+            tr(pl, "ADBE Rotate Z").setValue(-8 * dir);
+            tr(pl, "ADBE Scale").setValue([118, 118]);
+        } else if (s.type === "word") {
+            solid([0, 0, 0], "WORD_BG", t0, t1);
+            var wt = textLayer(comp, s.word, D.frame.word.size, [1, 1, 1], D.frame.word.tracking);
+            wt.name = "WORD_" + s.word; wt.inPoint = t0; wt.outPoint = t1;
+            tr(wt, "ADBE Position").setValue([W / 2, H / 2 + D.frame.word.size * 0.35]);
+            keys(tr(wt, "ADBE Scale"), [t0, t1], [[110, 110], [100, 100]], 30);
+            keys(tr(wt, "ADBE Opacity"), [t0, t0 + 2 * FR, t0 + 4 * FR, t0 + 6 * FR, t1 - 0.3, t1], [0, 100, 25, 100, 100, 0], 0);
+            wt.property("ADBE Effect Parade").addProperty("ADBE Glo2");
+            var wds = wt.property("ADBE Effect Parade").addProperty("ADBE Drop Shadow");
+            setParam(wds, "color", 0, [1, 1, 1, 1]);
+            setParam(wds, "1d", 2, 0);
+            setParam(wds, "1d", 3, 40);
+        } else { // lineup / sil
+            F = D.frame.lineup;
+            var gn = groupNull("GROUP_" + s.section, t0, t1);
+            keys(tr(gn, "ADBE Rotate Z"), [t0, t1], [-F.roll * dir, F.roll * dir], 30);
+            keys(tr(gn, "ADBE Scale"), [t0, t1], [[100, 100], [104, 104]], 30);
+            for (i = 0; i < 5; i++) {
+                c = s.chars[i];
+                L = charLayer(c, t0, t1); w = foot[c].width; h = foot[c].height;
+                L.parent = gn;
+                sc = F.height / h * 100;
+                var x = W / 2 + (i - 2) * F.gap, d1 = t0 + i * 0.08;
+                var sEnd = s.fadeout ? sc * F.outro : sc * F.push;
+                tr(L, "ADBE Anchor Point").setValue([w / 2, h / 2]);
+                keys(tr(L, "ADBE Position"), [d1, d1 + 0.6], [underParent(gn, [x, F.y + F.rise]), underParent(gn, [x, F.y])], 60);
+                keys(tr(L, "ADBE Scale"), [t0, t1], [[sc, sc], [sEnd, sEnd]], 30);
+                var op = tr(L, "ADBE Opacity");
+                if (s.type === "sil") {
+                    silhouette(L, SILCOL[s.mode] || SILCOL.dark, s.mode === "glitter");
+                    L.name = "SIL_" + L.name;
+                }
+                if (s.fadeout) {
+                    keys(op, [d1, d1 + 0.6, t0 + 2.4, t0 + 3.2], [0, 100, 100, 0], 30);
+                } else {
+                    keys(op, [d1, d1 + 0.3], [0, 100], 0);
+                }
+            }
+        }
+        if (s.tint) { tintLayers(s); }
+    }
+
+    // front particles: same precomp, bigger, blurred, time offset
+    var pFront = comp.layers.add(pc);
+    pFront.name = "FX_Particles_Front";
+    pFront.startTime = -37;
+    pFront.inPoint = 0;
+    pFront.outPoint = DUR;
+    pFront.blendingMode = BlendingMode.ADD;
+    tr(pFront, "ADBE Scale").setValue([170, 170]);
+    blur(pFront, 7);
+    tr(pFront, "ADBE Opacity").expression = "var I=" + CTRL + ".effect(\"Intensity\")(1); 15+55*I;";
+
+    // ------------------------------------------------------------- flashes
+    var fl = comp.layers.addSolid([1, 1, 1], "FX_Flash", W, H, 1, DUR);
+    fl.blendingMode = BlendingMode.ADD;
+    var ft = [0], fv = [0];
+    for (sh = 0; sh < D.shots.length; sh++) {
+        var fs = D.shots[sh];
+        if (fs.flash > 0 && fs.t0 > 0.2) {
+            ft.push(fs.t0 - FR); fv.push(0);
+            ft.push(fs.t0); fv.push(fs.flash * 100);
+            ft.push(fs.t0 + 0.3); fv.push(0);
+        }
+    }
+    keys(tr(fl, "ADBE Opacity"), ft, fv, 0);
+
+    // ---------------------------------------------------------- name cards
+    for (sh = 0; sh < D.shots.length; sh++) {
+        var cs = D.shots[sh];
+        if (!cs.card) { continue; }
+        var ch = D.chars[cs.chars[0]];
+        var a0 = cs.t0 + 0.35, a1 = cs.t1 - 0.35;
+        var parts = [
+            [textLayer(comp, ch.no, 150, ch.accent, 0, ParagraphJustification.LEFT_JUSTIFY), [150, 820]],
+            [textLayer(comp, ch.label, 64, [1, 1, 1], 320, ParagraphJustification.LEFT_JUSTIFY), [158, 890]],
+            [textLayer(comp, ch.sub, 28, [1, 1, 1], 200, ParagraphJustification.LEFT_JUSTIFY), [162, 935]]
+        ];
+        for (var pj = 0; pj < parts.length; pj++) {
+            var tl = parts[pj][0], pos = parts[pj][1], dly = pj * 0.1;
+            tl.name = "CARD_" + ch.label + "_" + pj;
+            tl.inPoint = cs.t0; tl.outPoint = cs.t1;
+            keys(tr(tl, "ADBE Position"), [a0 + dly, a0 + dly + 0.6], [[pos[0] - 90, pos[1]], pos], 80);
+            keys(tr(tl, "ADBE Opacity"), [a0 + dly, a0 + dly + 0.4, a1 - 0.4, a1], [0, pj === 0 ? 85 : 100, pj === 0 ? 85 : 100, 0], 0);
+        }
+    }
+
+    // --------------------------------------------------------------- title
+    function title(t0, t1) {
+        var a = textLayer(comp, D.title.replace(" ", "\r"), 120, [1, 1, 1], 380);
+        a.name = "TITLE";
+        a.inPoint = t0; a.outPoint = t1;
+        tr(a, "ADBE Position").setValue([W / 2, H / 2 - 40]);
+        keys(tr(a, "ADBE Scale"), [t0, t1], [[112, 112], [100, 100]], 30);
+        keys(tr(a, "ADBE Opacity"), [t0, t0 + 1.2, t1 - 1.0, t1], [0, 100, 100, 0], 0);
+        var bl = blur(a, 0);
+        var bp = nthParam(bl, "1d", 0);
+        if (bp) { keys(bp, [t0, t0 + 1.2], [40, 0], 50); }
+        var sub = textLayer(comp, D.titleSub.toUpperCase(), 30, [1, 0.8, 0.9], 600);
+        sub.name = "TITLE_SUB";
+        sub.inPoint = t0 + 0.6; sub.outPoint = t1;
+        tr(sub, "ADBE Position").setValue([W / 2, H / 2 + 175]);
+        keys(tr(sub, "ADBE Opacity"), [t0 + 0.6, t0 + 1.8, t1 - 1.0, t1], [0, 100, 100, 0], 0);
+    }
+    title(D.sections[D.sections.length - 1].t0 + 3.0, DUR - 0.3);
+
+    // -------------------------------------------------------------- glitch
+    var sGl = ctrl.property("ADBE Effect Parade").addProperty("ADBE Slider Control");
+    sGl.name = "Glitch";
+    var gt = [0], gv = [0];
+    for (var gi = 0; gi < D.glitch.length; gi++) {
+        var ge = D.glitch[gi];
+        if (ge[0] - FR <= gt[gt.length - 1]) { continue; }
+        gt.push(ge[0] - FR); gv.push(0);
+        gt.push(ge[0]); gv.push(ge[1]);
+        gt.push(ge[0] + ge[2]); gv.push(ge[1] * 0.3);
+        gt.push(ge[0] + ge[2] + 2 * FR); gv.push(0);
+    }
+    sGl.property(1).setValuesAtTimes(gt, gv);
+    var bands = [24, 40, 70, 110, 16, 55, 90, 30];
+    for (var bnd = 0; bnd < bands.length; bnd++) {
+        var gb = adjustment("FX_GlitchBand_" + (bnd + 1), 0, DUR, bands[bnd]);
+        tr(gb, "ADBE Position").expression =
+            "posterizeTime(15); seedRandom(index*7+Math.floor(time*15),true); [thisComp.width/2, random(0,thisComp.height)];";
+        var gx = gb.property("ADBE Effect Parade").addProperty("ADBE Geometry2");
+        var gpos = nthParam(gx, "2d", 1);
+        if (gpos) {
+            gpos.expression =
+                "posterizeTime(15); var g=" + CTRL + ".effect(\"Glitch\")(1);\n" +
+                "seedRandom(index*13+Math.floor(time*15),true);\n" +
+                "var on = random() < g ? 1 : 0;\n" +
+                "add(value, [on*random(-90,90), 0]);";
+        }
+    }
+    var inv = adjustment("FX_Invert", 0, DUR);
+    inv.property("ADBE Effect Parade").addProperty("ADBE Invert");
+    var vt2 = [0], vv2 = [0];
+    for (var vi = 0; vi < D.invert.length; vi++) {
+        vt2.push(D.invert[vi]); vv2.push(100);
+        vt2.push(D.invert[vi] + 2 * FR); vv2.push(0);
+    }
+    var invOp = tr(inv, "ADBE Opacity");
+    invOp.setValuesAtTimes(vt2, vv2);
+    for (var vk = 1; vk <= invOp.numKeys; vk++) { invOp.setInterpolationTypeAtKey(vk, KeyframeInterpolationType.HOLD); }
+
+    // --------------------------------------------------------------- grade
+    var glow = comp.layers.addSolid([1, 1, 1], "GRADE_Glow", W, H, 1, DUR);
+    glow.adjustmentLayer = true;
+    glow.property("ADBE Effect Parade").addProperty("ADBE Glo2");
+    tr(glow, "ADBE Opacity").setValue(45);
+
+    var vig = comp.layers.addSolid([0, 0, 0], "GRADE_Vignette", W, H, 1, DUR);
+    var m = vig.property("ADBE Mask Parade").addProperty("ADBE Mask Atom");
+    var cx = W / 2, cy = H / 2, rx = W * 0.6, ry = H * 0.65, kk = 0.5523;
+    var shp = new Shape();
+    shp.vertices = [[cx, cy - ry], [cx + rx, cy], [cx, cy + ry], [cx - rx, cy]];
+    shp.inTangents = [[-kk * rx, 0], [0, -kk * ry], [kk * rx, 0], [0, kk * ry]];
+    shp.outTangents = [[kk * rx, 0], [0, kk * ry], [-kk * rx, 0], [0, -kk * ry]];
+    shp.closed = true;
+    m.property("ADBE Mask Shape").setValue(shp);
+    m.inverted = true;
+    m.property("ADBE Mask Feather").setValue([450, 450]);
+    tr(vig, "ADBE Opacity").setValue(55);
+
+    var lbT = comp.layers.addSolid([0, 0, 0], "LETTERBOX_Top", W, 90, 1, DUR);
+    tr(lbT, "ADBE Position").setValue([W / 2, 45]);
+    var lbB = comp.layers.addSolid([0, 0, 0], "LETTERBOX_Bottom", W, 90, 1, DUR);
+    tr(lbB, "ADBE Position").setValue([W / 2, H - 45]);
+
+    // -------------------------------------------------------- render/save
+    try {
+        var rq = proj.renderQueue.items.add(comp);
+        var om = rq.outputModule(1);
+        try { om.applyTemplate("H.264 - Match Render Settings - 15 Mbps"); } catch (e4) { }
+        om.file = new File(ROOT.fsName + "/MV_HeadwindSensation.mp4");
+    } catch (e5) { }
+
+    app.endUndoGroup();
+    comp.openInViewer();
+    if (!proj.file) {
+        try { proj.save(new File(ROOT.fsName + "/MV_HeadwindSensation.aep")); } catch (e6) { }
+    }
+    alert("뮤직비디오 컴프 생성 완료!\n\n컴프: " + compName + " (" + W + "x" + H + ", " + FPS + "fps, " + DUR.toFixed(1) + "s)\n" +
+          "컷 " + D.shots.length + "개, 섹션 마커는 CTRL 레이어에 있습니다.\n렌더 큐에 추가해 두었습니다.");
+})();
