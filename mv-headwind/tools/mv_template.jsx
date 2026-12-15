@@ -320,7 +320,7 @@
         try { L.samplingQuality = LayerSamplingQuality.BICUBIC; } catch (es) { }
         // soft coloured rim glow (Drop Shadow with distance 0)
         if (!opts.noShadow) {
-            var g = opts.glow === undefined ? 1 : opts.glow;
+            var g = (opts.glow === undefined ? 1 : opts.glow) * c.glow;
             var ds = L.property("ADBE Effect Parade").addProperty("ADBE Drop Shadow");
             setParam(ds, "color", 0, rgba(c.accent));
             var op = nthParam(ds, "1d", 0);
@@ -468,7 +468,53 @@
     // ------------------------------------------------------- profile shot
     // gradient in the character's colours, light, sliding band, huge outlined name, headwind streaks,
     // a motion echo and the character large (cut at the thighs) sliding in against the wind.
-    function profileX(s) { return s.card ? D.frame.flat.xcard : W / 2 + s.dir * D.frame.flat.x; }
+    function profileX(s) { return s.card ? D.frame.flat.xcard : W / 2 - s.dir * D.frame.flat.x; }
+    // close-up panel: side (1 = right) and its slanted edge x (given for the right side)
+    function panelSide(s) { return s.card ? [1, D.frame.flat.panelCard] : [s.dir, D.frame.flat.panel]; }
+    function mirror(sd, x) { return sd > 0 ? x : W - x; }
+    function profilePanel(s) {
+        var F = D.frame.flat, c = s.chars[0], ch = D.chars[c], t0 = s.t0, t1 = s.t1;
+        var ps = panelSide(s), sd = ps[0], px = ps[1];
+        var poly = [[px + F.slant, 80], [W + 60, 80], [W + 60, H - 80], [px - F.slant, H - 80]];
+        for (var q = 0; q < 4; q++) { poly[q] = [mirror(sd, poly[q][0]), poly[q][1]]; }
+        var slide = [[sd * 700, 0], [0, 0]];
+        // fill (shape layer at the comp origin, slid in with its position)
+        var pf = shapeLayer(comp, "PROFILE_Panel_" + ch.label);
+        pf.inPoint = t0; pf.outPoint = t1;
+        var pg = shapeGroup(pf);
+        shapePath(pg, poly, true);
+        var pc = [s.pal[1][0] * 0.75 + ch.accent[0] * 0.25, s.pal[1][1] * 0.75 + ch.accent[1] * 0.25, s.pal[1][2] * 0.75 + ch.accent[2] * 0.25];
+        addFill(pg, pc);
+        tr(pf, "ADBE Anchor Point").setValue([0, 0]);
+        keys(tr(pf, "ADBE Position"), [t0, t0 + 0.45], slide, 80);
+        // the close-up, masked to the panel
+        var B = charLayer(c, t0, t1, { face: true, plain: true, noShadow: true });
+        B.name = ch.no + "_" + ch.label + "_panel";
+        var fa = faceAnchor(c), sc = F.faceW / facePx(c) * 100;
+        var fin = [mirror(sd, (px + W) / 2 + 40), F.faceY];
+        var lp = [];
+        for (q = 0; q < 4; q++) { lp.push(toLayer(poly[q], fa, fin, sc)); }
+        maskPoly(B, lp);
+        tr(B, "ADBE Anchor Point").setValue(fa);
+        tr(B, "ADBE Scale").setValue([sc, sc]);
+        keys(tr(B, "ADBE Position"), [t0, t0 + 0.45], [[fin[0] + sd * 700, fin[1]], fin], 80);
+        // glowing accent edge + thin inner rule
+        var pe = shapeLayer(comp, "PROFILE_PanelEdge_" + ch.label);
+        pe.inPoint = t0; pe.outPoint = t1;
+        var e1 = shapeGroup(pe);
+        shapePath(e1, [poly[0], poly[3]], false);
+        addStroke(e1, [ch.accent[0] * 0.5 + 0.5, ch.accent[1] * 0.5 + 0.5, ch.accent[2] * 0.5 + 0.5], 6);
+        var e2 = shapeGroup(pe);
+        shapePath(e2, [[poly[0][0] - sd * 22, poly[0][1]], [poly[3][0] - sd * 22, poly[3][1]]], false);
+        addStroke(e2, ch.accent, 2).property("ADBE Vector Stroke Opacity").setValue(45);
+        tr(pe, "ADBE Anchor Point").setValue([0, 0]);
+        keys(tr(pe, "ADBE Position"), [t0, t0 + 0.45], slide, 80);
+        var gl = pe.property("ADBE Effect Parade").addProperty("ADBE Glo2");
+        // Glow params by type: 0 based-on (popup), 1 threshold %, 2 radius, 3 intensity
+        setParam(gl, "1d", 1, 40);
+        setParam(gl, "1d", 2, 30);
+        setParam(gl, "1d", 3, 2.0);
+    }
     function profileShot(s) {
         var F = D.frame.flat, c = s.chars[0], ch = D.chars[c], acc = ch.accent;
         var t0 = s.t0, t1 = s.t1, xc = profileX(s);
@@ -507,6 +553,7 @@
         tr(big, "ADBE Position").expression = "[" + (W / 2 + 260) + "-(time-" + t0 + ")*70, " + (650 + F.bigName * 0.36) + "];";
 
         windLayer(t0, t1, 75, false);
+        profilePanel(s);
 
         var bw = foot[c].width, bh = foot[c].height, bsc = F.height / bh * 100;
         var pk = [t0, t0 + 0.55, t1], pv = [[xc + F.slide, F.top], [xc + 25, F.top], [xc - 25, F.top]];
@@ -522,7 +569,7 @@
         tr(echo, "ADBE Rotate Z").expression = SWAY;
         tr(echo, "ADBE Opacity").setValue(35);
 
-        var L = charLayer(c, t0, t1, { glow: 0.5 });
+        var L = charLayer(c, t0, t1, { glow: 0.6 });
         tr(L, "ADBE Anchor Point").setValue([bw / 2, 0]);
         keys(tr(L, "ADBE Position"), pk, pv, 80);
         keys(tr(L, "ADBE Scale"), [t0, t1], [[bsc, bsc], [bsc * F.push, bsc * F.push]], 40);
@@ -764,6 +811,8 @@
         nm.name = "CARD_" + ch.label + "_name";
         cardKeys(nm, a0 - 0.05, a1, [140, CF.name], [0, 0], 100);
         revealLetters(nm, a0 + 0.25, ch.label.length);
+        nm.property("ADBE Effect Parade").addProperty("ADBE Glo2");
+        hd.property("ADBE Effect Parade").addProperty("ADBE Glo2");
         var sb = textLayer(comp, ch.sub.toUpperCase(), 32, [1, 1, 1], 250, ParagraphJustification.LEFT_JUSTIFY);
         sb.name = "CARD_" + ch.label + "_role";
         cardKeys(sb, a0 + 0.8, a1, [150, CF.sub], [-40, 0], 85);
@@ -792,6 +841,27 @@
         keys(tr(sub, "ADBE Opacity"), [t0 + 0.6, t0 + 1.8, t1 - 1.0, t1], [0, 100, 100, 0], 0);
     }
     title(D.sections[D.sections.length - 1].t0 + 3.0, DUR - 0.3);
+
+    // ---------------------------------------------------------- lens flares
+    // AE's built-in Lens Flare (50-300mm zoom) on black, added on top. One pass per entry of D.flares:
+    // profile shots (along the top of the panel edge), chorus openings, and a sweep over the title.
+    // With Video Copilot Optical Flares installed you can swap the effect on this layer and keep the keys.
+    var lf = comp.layers.addSolid([0, 0, 0], "FX_LensFlare", W, H, 1, DUR);
+    lf.blendingMode = BlendingMode.ADD;
+    var lfx = lf.property("ADBE Effect Parade").addProperty("ADBE Lens Flare");
+    var lfc = nthParam(lfx, "2d", 0), lfb = nthParam(lfx, "1d", 0);
+    var ct = [], cv = [], bt = [0], bv = [0];
+    for (var fi = 0; fi < D.flares.length; fi++) {
+        var fe = D.flares[fi];
+        ct.push(fe[0]); cv.push(fe[2]);
+        ct.push(fe[1]); cv.push(fe[3]);
+        if (fe[0] > bt[bt.length - 1]) { bt.push(fe[0]); bv.push(0); }
+        bt.push(fe[0] + 0.25); bv.push(fe[4]);
+        bt.push(fe[1] - 0.35); bv.push(fe[4] * 0.55);
+        bt.push(fe[1]); bv.push(0);
+    }
+    if (lfc) { lfc.setValuesAtTimes(ct, cv); }
+    if (lfb) { keys(lfb, bt, bv, 30); }
 
     // -------------------------------------------------------------- glitch
     var sGl = ctrl.property("ADBE Effect Parade").addProperty("ADBE Slider Control");

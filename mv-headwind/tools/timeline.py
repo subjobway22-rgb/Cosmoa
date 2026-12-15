@@ -29,15 +29,15 @@ def hexrgb(h):
 # face = [x, y] face centre as a fraction of faceFile's width/height; faceW = face width / faceFile width
 CHARS = [
     dict(id='noir',     file='miyu_body.png',  faceFile='miyu_face.png',  face=[0.52, 0.49], faceW=0.42,
-         no='01', label='MIYU',  sub='vocal / songwriter', accent=hexrgb('#b9a8ff')),
+         no='01', label='MIYU',  sub='vocal / songwriter', accent=hexrgb('#b9a8ff'), glow=1.0),
     dict(id='glasses',  file='azure_body.png', faceFile='azure_face.png', face=[0.47, 0.47], faceW=0.50,
-         no='02', label='AZURE', sub='quiet sky',          accent=hexrgb('#7fb2ff')),
+         no='02', label='AZURE', sub='quiet sky',          accent=hexrgb('#7fb2ff'), glow=1.0),
     dict(id='twintail', file='ruri_body.png',  faceFile='ruri_face.png',  face=[0.47, 0.50], faceW=0.42,
-         no='03', label='RURI',  sub='dance / game',       accent=hexrgb('#ff8fc0')),
+         no='03', label='RURI',  sub='dance / game',       accent=hexrgb('#ff8fc0'), glow=1.0),
     dict(id='fox',      file='sera_body.png',  faceFile='sera_face.png',  face=[0.45, 0.57], faceW=0.38,
-         no='04', label='SERA',  sub='piano / ballet',     accent=hexrgb('#ffd2ea')),
+         no='04', label='SERA',  sub='piano / ballet',     accent=hexrgb('#ffd2ea'), glow=0.45),
     dict(id='ribbon',   file='hana_body.png',  faceFile='hana_face.png',  face=[0.41, 0.55], faceW=0.40,
-         no='05', label='HANA',  sub='rap / performance',  accent=hexrgb('#ff4060')),
+         no='05', label='HANA',  sub='rap / performance',  accent=hexrgb('#ff4060'), glow=1.0),
 ]
 CI = {c['id']: i for i, c in enumerate(CHARS)}
 
@@ -111,9 +111,12 @@ SHOTS = {
 # Close-ups are sized by the on-screen face width, so the source art is never enlarged more than ~3.5x
 # (the eye shot is the stylised exception).
 FRAME = dict(
-    # profile: body height, top edge y, x of the body (card shots / others), slide-in distance, echo offset
-    flat=dict(height=1250, top=118, xcard=1290, x=330, slide=900, push=1.03, echo=70, band=560,
-              bigName=560, header=250, name=470, nameSize=170, sub=540, no=935, noSize=300),
+    # profile: full body (height, top y, x for card shots / others, slide-in, echo offset) next to a
+    # close-up in a slanted panel (left edge x at mid height for card shots / others, slant, face width,
+    # face centre), plus band, huge outlined name and the name card (header / name / role / number)
+    flat=dict(height=880, top=104, xcard=930, x=330, slide=700, push=1.03, echo=60, band=380,
+              panelCard=1330, panel=1110, slant=110, faceW=330, faceY=470,
+              bigName=520, header=300, name=480, nameSize=150, sub=540, no=950, noSize=260),
     face=dict(faceW=360, y0=500, y1=488, offx=150, tilt=8, push=1.06),
     eye=dict(faceW=640, lift=0.12, push=1.08),     # lift: eyes sit this many face widths above the face centre
     duo=dict(height=820, y=565, x0=360, x1=320, push=1.04),
@@ -176,7 +179,29 @@ def build():
             assert cur == b1, (name, cur, b1)
     return dict(bpm=BPM, offset=OFFSET, bar=BAR, duration=DURATION, fps=FPS, width=W, height=H, stepFps=STEP_FPS,
                 title=TITLE, titleSub=TITLE_SUB, frame=FRAME, chars=CHARS, sections=sections, shots=shots,
-                glitch=glitch, invert=invert, wind=wind_streaks())
+                glitch=glitch, invert=invert, wind=wind_streaks(), flares=flares(shots, sections))
+
+
+def flares(shots, sections):
+    """Lens flare passes: [t0, t1, [x0, y0], [x1, y1], peak brightness %]. They must not overlap.
+    Profile shots: a flare slides along the top of the close-up panel edge. Chorus openings: a burst.
+    Outro: a sweep across the title."""
+    F = FRAME['flat']
+    out = []
+    for s in shots:
+        if s['type'] == 'flat':
+            sd = 1 if s['card'] else s['dir']
+            px = F['panelCard'] if s['card'] else F['panel']
+            x0 = W / 2 + sd * (px + F['slant'] - W / 2)
+            out.append([s['t0'] + 0.2, s['t1'], [x0, 140], [x0 - sd * 220, 170], 110])
+        elif s['flash'] >= 0.9:
+            out.append([s['t0'], min(s['t1'], s['t0'] + 2.6), [W * 0.86, 112], [W * 0.66, 118], 130])
+    t0 = sections[-1]['t0'] + 3.0
+    out.append([t0, t0 + 3.5, [W * 0.18, H / 2 - 110], [W * 0.82, H / 2 - 110], 90])
+    out.sort()
+    for a, b in zip(out, out[1:]):
+        assert a[1] <= b[0], (a, b)
+    return [[round(f[0], 3), round(f[1], 3), [round(v, 1) for v in f[2]], [round(v, 1) for v in f[3]], f[4]] for f in out]
 
 
 def wind_streaks(n=30, seed=11):

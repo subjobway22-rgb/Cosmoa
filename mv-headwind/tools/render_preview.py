@@ -281,7 +281,7 @@ def char_layers(s, t):
         ep = ppos(t - 0.1)
         out.append(dict(ci=ci, anchor=(w / 2, 0), pos=(ep[0] + F['echo'], ep[1]), scale=scl, rot=sway,
                         opacity=0.35, sil='echo', noglow=True))
-        out.append(dict(ci=ci, anchor=(w / 2, 0), pos=ppos(t), scale=scl, rot=sway, opacity=1.0, glow=0.5))
+        out.append(dict(ci=ci, anchor=(w / 2, 0), pos=ppos(t), scale=scl, rot=sway, opacity=1.0, glow=0.6))
     elif typ == 'face':
         F = FRM['face']; ci = s['chars'][0]
         sc = F['faceW'] / face_px(ci) * 100
@@ -345,11 +345,11 @@ def char_layers(s, t):
         kw = dict(anchor=o['anchor'], pos=pos, scale=scl, opacity=o['opacity'], rot=o.get('rot', 0.0), poly=o.get('poly'))
         gkw = dict(kw, anchor=(kw['anchor'][0] + GPAD, kw['anchor'][1] + GPAD))
         if o.get('face'):
-            yield dict(gkw, img=FGLOW[ci])
+            yield dict(gkw, img=FGLOW[ci], opacity=kw['opacity'] * D['chars'][ci]['glow'])
             yield dict(kw, img=FACE[ci])
             continue
         if not o.get('noglow'):
-            yield dict(gkw, img=GLOW[ci], opacity=kw['opacity'] * o.get('glow', 1.0))
+            yield dict(gkw, img=GLOW[ci], opacity=kw['opacity'] * o.get('glow', 1.0) * D['chars'][ci]['glow'])
         if o.get('sil'):
             yield dict(kw, img=silhouette(ci, o['sil']), glitter=(t if o['sil'] == 'glitter' else None))
         else:
@@ -361,8 +361,79 @@ SILCOL['glitter'] = (122, 92, 255)
 
 # ------------------------------------------------------------ profile shots
 def profile_x(s):
+    """x of the full body."""
     F = D['frame']['flat']
-    return F['xcard'] if s['card'] else W / 2 + s['dir'] * F['x']
+    return F['xcard'] if s['card'] else W / 2 - s['dir'] * F['x']
+
+
+def panel_side(s):
+    """(side, edge x): the close-up panel is on the right (side 1) or left (-1); edge x is for side 1."""
+    F = D['frame']['flat']
+    return (1, F['panelCard']) if s['card'] else (s['dir'], F['panel'])
+
+
+def mx(sd, x):
+    return x if sd > 0 else W - x
+
+
+def panel_poly(s, dx):
+    F = D['frame']['flat']
+    sd, px = panel_side(s)
+    pts = [(px + F['slant'], 80), (W + 60, 80), (W + 60, H - 80), (px - F['slant'], H - 80)]
+    return [(mx(sd, x) + dx, y) for x, y in pts]
+
+
+def panel_dx(s, t):
+    sd, _ = panel_side(s)
+    return sd * kf([s['t0'], s['t0'] + 0.45], [700, 0], t)
+
+
+def profile_panel(fr, s, t):
+    """Close-up of the same character in a slanted panel, with a glowing accent edge."""
+    F = D['frame']['flat']
+    ci = s['chars'][0]
+    acc = np.array(D['chars'][ci]['accent'], np.float32)
+    sd, px = panel_side(s)
+    dx = panel_dx(s, t)
+    poly = panel_poly(s, dx)
+    m = Image.new('L', (PW, PH), 0)
+    ImageDraw.Draw(m).polygon([(x * K, y * K) for x, y in poly], fill=255)
+    a = np.asarray(m, dtype=np.float32)[..., None] / 255.0
+    col = np.array(s['pal'][1], np.float32) * 0.75 + acc * 0.25
+    fr = fr * (1 - a) + col * (1 - 0.45 * GRAD) * a
+    cx = mx(sd, (px + W) / 2 + 40) + dx
+    sc = F['faceW'] / face_px(ci) * 100
+    paste(fr, FACE[ci], anchor=face_anchor(ci), pos=(cx, F['faceY']), scale=sc, opacity=1.0, poly=poly)
+    e = Image.new('L', (PW, PH), 0)
+    de = ImageDraw.Draw(e)
+    (x0, y0), (x1, y1) = poly[0], poly[3]
+    de.line([(x0 * K, y0 * K), (x1 * K, y1 * K)], fill=255, width=max(1, int(6 * K)))
+    off = -sd * 22
+    de.line([((x0 + off) * K, y0 * K), ((x1 + off) * K, y1 * K)], fill=110, width=max(1, int(2 * K)))
+    eg = np.asarray(e.filter(ImageFilter.GaussianBlur(14 * K)), dtype=np.float32)[..., None] / 255.0
+    ea = np.asarray(e, dtype=np.float32)[..., None] / 255.0
+    fr += acc * eg * 1.6 + (acc * 0.5 + 0.5) * ea
+    return fr
+
+
+def lens_flare(fr, t):
+    """Approximation of AE's Lens Flare (50-300mm zoom): core, halo, anamorphic streak, ring, ghosts."""
+    for t0, t1, p0, p1, peak in D['flares']:
+        if t0 <= t < t1:
+            b = kf([t0, t0 + 0.25, t1 - 0.35, t1], [0, peak, peak * 0.55, 0], t) / 100.0
+            cx, cy = kf([t0, t1], [p0, p1], t, False)
+            dx, dy = XX - cx * K, YY - cy * K
+            r = np.sqrt(dx * dx + dy * dy)
+            add = (np.exp(-(r / (38 * K)) ** 2) + 0.35 * np.exp(-(r / (170 * K)) ** 2))[..., None] * np.array([1, 0.95, 0.85])
+            add += (np.exp(-(dy / (5 * K)) ** 2) * np.exp(-np.abs(dx) / (650 * K)) * 0.7)[..., None] * np.array([0.65, 0.82, 1])
+            add += (np.exp(-((r - 150 * K) / (10 * K)) ** 2) * 0.12)[..., None] * np.array([1, 0.8, 0.6])
+            for k, rad, col, al in [(0.5, 30, (0.6, 1, 0.7), 0.18), (1.2, 70, (0.6, 0.7, 1), 0.10),
+                                    (1.6, 22, (1, 0.6, 0.9), 0.2), (2.0, 110, (1, 0.85, 0.6), 0.07)]:
+                gx, gy = (cx + (W / 2 - cx) * k) * K, (cy + (H / 2 - cy) * k) * K
+                rg = np.sqrt((XX - gx) ** 2 + (YY - gy) ** 2) / (rad * K)
+                add += (np.exp(-rg ** 4) * al)[..., None] * np.array(col)
+            fr = fr + add * b
+    return fr
 
 
 DIAG = np.clip((XX / (PW - 1)) * 0.65 + (YY / (PH - 1)) * 0.35, 0, 1)[..., None]
@@ -443,7 +514,8 @@ def profile_bg(s, t):
     bn = BIGNAME[ci]
     x = (W / 2 + 260 - (t - t0) * 70) * K - bn.width / 2
     fr = over(fr, bn, (x, 650 * K - bn.height / 2))
-    return wind(fr, t, 0.75)
+    fr = wind(fr, t, 0.75)
+    return profile_panel(fr, s, t)
 
 
 def letters(ov, text, pos, size, color, alpha, tracking, prog, rise):
@@ -488,7 +560,11 @@ def card_layer(s, t):
     num = outline_text(ch['no'], F['noSize'], acc, 0.6 * fade(a0 + 0.4), 3)
     ny = kf([a0 + 0.4, a0 + 0.9], [80, 0], t)
     ov.alpha_composite(num, (int((120 + ex) * K), int((F['no'] + ny) * K - num.height)))
-    return ov
+    glow = ov.filter(ImageFilter.GaussianBlur(9 * K))
+    out = Image.new('RGBA', (PW, PH), (0, 0, 0, 0))
+    out.alpha_composite(glow)
+    out.alpha_composite(ov)
+    return out
 
 
 # ---------------------------------------------------------- pattern / hud
@@ -744,6 +820,7 @@ def render(t):
         arr = np.asarray(ov, dtype=np.float32) / 255.0
         al = arr[..., 3:4]
         fr = fr * (1 - al) + arr[..., :3] * al
+    fr = lens_flare(fr, t)
     fr = np.clip(fr, 0, 1)
     fr = glitch_bands(fr, t)
     for ti in D['invert']:
